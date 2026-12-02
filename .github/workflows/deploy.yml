@@ -32,6 +32,8 @@ jobs:
           node-version: 20
       - run: node tests/parity.test.js
         working-directory: site
+      - run: node tests/puzzles.test.js
+        working-directory: site
       - run: node tools/build.js
         working-directory: site
       - uses: actions/configure-pages@v5

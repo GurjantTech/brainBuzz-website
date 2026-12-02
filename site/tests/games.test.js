@@ -122,6 +122,7 @@ check('Detective: puzzle #1 is 1 Oct 2026', D.puzzleNumber(D.START_DAY) === 1);
   const text = D.shareText(day, 'ROBOT', ['FLOOR', 'ROBOT'], true, 'https://brainbuzzgame.com/play/word-detective/');
   check('Detective: share text has the grid but not the answer or guesses', text.includes('#21 2/6') && text.includes('⬜⬜🟨🟩🟨') && !/ROBOT|FLOOR/i.test(text), text);
   check('Detective: share text marks a loss with X', D.shareText(day, 'ROBOT', ['FLOOR'], false, '').includes('X/6'));
+  check('Detective: share text shows a streak only for wins', D.shareText(day, 'ROBOT', ['ROBOT'], true, '', 4).includes('🔥 4-day streak') && !D.shareText(day, 'ROBOT', ['FLOOR'], false, '', 4).includes('streak'));
 }
 
 // ---------- Sudoku ----------

@@ -309,14 +309,130 @@ export const WEB_GAMES = [
   },
 ];
 
-/** Every game on the website: the app's games, then the website-only ones. */
-export const ALL_GAMES = [...GAMES, ...WEB_GAMES];
+/**
+ * The daily puzzles, as in the app's "Daily puzzles" section: a new shared puzzle every day (the same one
+ * as in the app on that date), plus unlimited practice. They run in their own frame (games/puzzles.js).
+ */
+const puzzleRules = (lines) => () => lines;
+export const DAILY_PUZZLES = [
+  {
+    type: 'CROWNS',
+    slug: 'crowns',
+    title: 'Crowns',
+    tagline: 'One crown in every row, column and colour',
+    category: 'LOGIC',
+    color: '#8E44AD',
+    icon: 'workspace_premium',
+    web: true,
+    levels: false,
+    puzzle: true,
+    howToPlay: [
+      'Place one crown in every row, every column and every colour region.',
+      'Crowns can’t touch each other, not even diagonally.',
+      'Click a square once to mark it ✕ (no crown), twice for a crown, three times to clear it.',
+    ],
+    rules: puzzleRules(['A new puzzle every day, the same as in the app', '6×6 to 8×8 boards, with exactly one solution', 'Unlimited practice puzzles at Easy, Medium and Hard']),
+  },
+  {
+    type: 'SUN_MOON',
+    slug: 'sun-and-moon',
+    title: 'Sun & Moon',
+    tagline: 'Balance suns and moons on every line',
+    category: 'LOGIC',
+    color: '#E67700',
+    icon: 'wb_sunny',
+    web: true,
+    levels: false,
+    puzzle: true,
+    howToPlay: [
+      'Fill the grid with suns and moons: every row and column has three of each.',
+      'No more than two of the same symbol can sit next to each other in a line.',
+      '= between two squares means they match; × means they’re different. Click a square to cycle sun, moon, empty.',
+    ],
+    rules: puzzleRules(['A new puzzle every day, the same as in the app', 'A 6×6 grid with exactly one solution', 'Unlimited practice puzzles at Easy, Medium and Hard']),
+  },
+  {
+    type: 'NUMBER_TRAIL',
+    slug: 'number-trail',
+    title: 'Number Trail',
+    tagline: 'One path through every square, in number order',
+    category: 'LOGIC',
+    color: '#1971C2',
+    icon: 'route',
+    web: true,
+    levels: false,
+    puzzle: true,
+    howToPlay: [
+      'Start on 1 and drag to draw one path that passes through every square exactly once.',
+      'The path moves up, down, left or right, and must reach the numbers in order: 1, 2, 3…',
+      'Drag back along the path to undo. The puzzle is solved when the path fills the grid and ends on the last number.',
+    ],
+    rules: puzzleRules(['A new puzzle every day, the same as in the app', '5×5 to 7×7 boards', 'Unlimited practice puzzles at Easy, Medium and Hard']),
+  },
+  {
+    type: 'SUDOKU_SIX',
+    slug: 'sudoku-6x6',
+    title: 'Sudoku 6×6',
+    tagline: 'A quick sudoku on a six-by-six grid',
+    category: 'NUMBERS',
+    color: '#087F5B',
+    icon: 'grid_on',
+    web: true,
+    levels: false,
+    puzzle: true,
+    howToPlay: [
+      'Fill the grid so every row, column and 2×3 box has the numbers 1 to 6 once.',
+      'Pick a square, then a number. Wrong numbers are marked straight away.',
+      'A hint fills in a correct square.',
+    ],
+    rules: puzzleRules(['A new puzzle every day, the same as in the app', 'Every puzzle has exactly one solution', 'Unlimited practice puzzles at Easy, Medium and Hard']),
+  },
+  {
+    type: 'CLUE_LINK',
+    slug: 'clue-link',
+    title: 'Clue Link',
+    tagline: 'Guess what the clues have in common',
+    category: 'WORDS',
+    color: '#D6336C',
+    icon: 'lightbulb',
+    web: true,
+    levels: false,
+    puzzle: true,
+    howToPlay: [
+      'The clues all belong to one hidden category, like “Things with keys”.',
+      'You start with one clue. Pick the category you think links them.',
+      'Each wrong guess reveals another clue. Fewer clues used earns more points.',
+    ],
+    rules: puzzleRules(['A new puzzle every day, the same as in the app', 'Five clues, four categories to choose from', 'Fewer clues used means more points']),
+  },
+  {
+    type: 'WORD_LADDER',
+    slug: 'word-ladder',
+    title: 'Word Ladder',
+    tagline: 'Change one letter at a time to climb the clues',
+    category: 'WORDS',
+    color: '#5F3DC4',
+    icon: 'trending_up',
+    web: true,
+    levels: false,
+    puzzle: true,
+    howToPlay: [
+      'Climb from the top word to the bottom one. Each rung changes exactly one letter of the word above.',
+      'Every rung has a clue. Click a rung and type the word it describes.',
+      'Stuck? A hint reveals a letter.',
+    ],
+    rules: puzzleRules(['A new ladder every day, the same as in the app', 'Four-letter words, one letter changes per rung', 'Hints reveal one letter at a time']),
+  },
+];
+
+/** Every game on the website: the app's games, the website-only ones, then the daily puzzles. */
+export const ALL_GAMES = [...GAMES, ...WEB_GAMES, ...DAILY_PUZZLES];
 
 export const gameByType = (type) => ALL_GAMES.find((g) => g.type === type);
 export const gameBySlug = (slug) => ALL_GAMES.find((g) => g.slug === slug);
 
-/** Games in the library order the app uses (the Daily Challenge has its own card), then the website-only games. */
-export const LIBRARY = ALL_GAMES.filter((g) => g.type !== 'DAILY');
+/** Games in the library order the app uses (the Daily Challenge and daily puzzles have their own sections), then the website-only games. */
+export const LIBRARY = ALL_GAMES.filter((g) => g.type !== 'DAILY' && !g.puzzle);
 
 /** Shared accuracy rule (GameModels.kt accuracyOf). */
 export function accuracyOf(type, correct, total, moves) {

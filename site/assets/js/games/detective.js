@@ -6,6 +6,7 @@
  *
  * mount(stage, meta, { dailyOnly }) — dailyOnly is the Daily Challenge page: today's word only, no Practice.
  */
+import { openShare } from './share.js';
 import { h, icon, clear, untilMidnight, prefersReducedMotion } from '../lib/dom.js';
 import * as D from '../engine/detective.js';
 import { todayEpochDay } from '../engine/quiz.js';
@@ -269,14 +270,12 @@ function mount(stage, meta, { dailyOnly = false } = {}) {
       });
       parts.push(h('p.muted', { style: { margin: 0 } }, 'Next word in ', countdown));
     }
-    const shareNote = h('div.wd-share-note', { 'aria-live': 'polite' });
     parts.push(
       h('div.btn-row', {},
-        mode === 'daily' ? h('button.btn.btn-primary', { type: 'button', onclick: () => share(shareNote) }, icon('share'), h('span', {}, 'Share result')) : null,
+        mode === 'daily' ? h('button.btn.btn-primary', { type: 'button', onclick: () => share() }, icon('share'), h('span', {}, 'Share result')) : null,
         // The Daily Challenge page is today's word only; practice lives on the Word Detective page.
         dailyOnly ? null : h(`button.btn.${mode === 'daily' ? 'btn-secondary' : 'btn-primary'}`, { type: 'button', onclick: () => { setMode('practice'); focusBoard(); } }, icon('refresh'), h('span', {}, mode === 'daily' ? 'Practice a word' : 'New practice word')),
         h('a.btn.btn-ghost', { href: '/play/' }, icon('arrow_back'), h('span', {}, 'All games'))),
-      shareNote,
       h('p.results-note', {}, 'Stats and streaks are saved in this browser only and don’t sync with the Android app or other devices.'),
     );
     clear(panel).append(h('div.results', {}, parts));
@@ -300,27 +299,11 @@ function mount(stage, meta, { dailyOnly = false } = {}) {
         h(`i${highlight === i + 1 ? '.hl' : ''}`, { style: { width: `${Math.max(8, (n / max) * 100)}%` } }, String(n)))));
   }
 
-  async function share(note) {
-    const text = D.shareText(day, answer, guesses, state === 'won', `${SITE_URL}/play/${meta.slug}/`);
-    const done = (t) => { clear(note).append(h('p', {}, t)); };
-    try {
-      if (navigator.share && (!navigator.canShare || navigator.canShare({ text }))) {
-        await navigator.share({ text });
-        return;
-      }
-    } catch (e) {
-      if (e && e.name === 'AbortError') return; // closed the share sheet
-    }
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-        done('Copied! Paste it anywhere to share. It shows your squares, not the word.');
-        return;
-      }
-    } catch (e) { /* fall through to manual copy */ }
-    clear(note).append(
-      h('p', {}, 'Sharing isn’t available in this browser. Copy the text below instead:'),
-      h('textarea.wd-share-text', { readonly: true, rows: String(guesses.length + 2), 'aria-label': 'Result to copy', onfocus: (e) => e.target.select() }, text));
+  function share() {
+    const url = `${SITE_URL}/play/${meta.slug}/`;
+    const won = state === 'won';
+    const text = D.shareText(day, answer, guesses, won, url, won ? D.currentStreak(load().stats, todayEpochDay()) : 0);
+    openShare({ title: 'Share your result', text, url, game: meta.type === 'DAILY' ? 'daily_challenge' : 'word_detective', note: 'No spoilers: friends see your coloured squares, not the word.' });
   }
 
   function focusBoard() {

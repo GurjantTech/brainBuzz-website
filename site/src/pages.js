@@ -3,7 +3,7 @@ import { esc, icon, playBadge, adSlot, AD_SLOTS } from './layout.js';
 import { GAME_COPY } from './content.js';
 import { publishedGuides, formatDate, readingMinutes } from './guides.js';
 import { brainMascot, trophy, gameIcon, goldStar, sparkleSvg, featureIcon, lightBulb, numberBlock } from '../assets/js/lib/art.js';
-import { ALL_GAMES, LIBRARY, Category, SAMPLE_LEVELS, ruleText } from '../assets/js/engine/models.js';
+import { ALL_GAMES, LIBRARY, DAILY_PUZZLES, Category, SAMPLE_LEVELS, ruleText } from '../assets/js/engine/models.js';
 import {
   SITE_URL, SITE_NAME, APP_NAME, PLAY_URL, PLAY_DEV_URL, APP_PRIVACY_URL, CONTACT_EMAIL, playUrl, DISCLAIMER, PLAY_LOGO,
 } from '../assets/js/lib/site.js';
@@ -54,7 +54,7 @@ const appLd = {
 const FAQ = [
   ['Is BrainBuzz free?', 'Yes. The browser games on this site are free to play, with no sign-up. The website shows some ads to help keep it free. The BrainBuzz Android app is also free to download from Google Play.'],
   ['Do my browser scores sync with the Android app?', 'No. Best scores you set here are saved only in this browser on this device. The Android app keeps its own progress on your phone, including your score, levels, streaks and achievements. The website and the app don’t share any data.'],
-  ['Are these the same games as in the app?', 'The seven timed games and the Daily Challenge are the same as in the app, with the same rules and scoring. The app has Easy, Medium and Hard; on the website each of these games (and Sudoku) has 100 levels instead, with the same kinds of puzzles getting harder step by step. On any given date the Daily Challenge is the same hidden word as in the app. 2048 Merge Challenge, Word Detective and Sudoku Daily are extra games you’ll only find on this website.'],
+  ['Are these the same games as in the app?', 'The seven timed games, the Daily Challenge and the six daily puzzles (Crowns, Sun & Moon, Number Trail, Sudoku 6×6, Clue Link and Word Ladder) are the same as in the app, with the same rules and scoring. Each daily puzzle is the same as in the app on the same date. The app has Easy, Medium and Hard; on the website each of these games (and Sudoku) has 100 levels instead, with the same kinds of puzzles getting harder step by step. On any given date the Daily Challenge is the same hidden word as in the app. 2048 Merge Challenge, Word Detective and Sudoku Daily are extra games you’ll only find on this website.'],
   ['What extra do I get in the Android app?', 'The app tracks your progress over time: your score and levels, daily streaks with a training calendar, three daily missions, 20 achievements, detailed stats and an optional daily reminder. In the app, Easy is always free and Medium and Hard unlock by watching a short optional video. On this website all 100 levels are free; you unlock each one by passing the level before it.'],
   ['Can I play on iPhone, iPad or a computer?', 'Yes, in your browser. Every game on this site works on phones, tablets and computers, with touch, mouse or keyboard. The BrainBuzz app itself is available for Android on Google Play.'],
   ['Do I need an account?', 'No. There are no accounts on the website or in the app. The website saves your best scores in your browser’s local storage, and you can clear them at any time by clearing this site’s data.'],
@@ -127,7 +127,7 @@ function homePage(guides = []) {
 <section class="home-hero">
   <div class="wrap-wide home-hero-grid">
     <div class="home-hero-copy">
-      <span class="eyebrow"><span class="dot">${icon('bolt')}</span>11 free brain games · No sign-up</span>
+      <span class="eyebrow"><span class="dot">${icon('bolt')}</span>17 free brain games · No sign-up</span>
       <h1><span class="home-h1-a">Train Your Brain.<svg class="home-burst" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><g stroke="#ffb000" stroke-width="4.5" stroke-linecap="round"><line x1="8" y1="6" x2="14" y2="16"/><line x1="18" y1="18" x2="30" y2="12"/><line x1="18" y1="28" x2="32" y2="28"/></g></svg></span>
         <span class="home-h1-b">Play Every Day.</span></h1>
       <p class="home-lead">Quick brain games, memory challenges, logic puzzles and maths games, free to play, right in your browser. Pick a game, choose your level and try to beat your best.</p>
@@ -138,7 +138,7 @@ function homePage(guides = []) {
       <ul class="home-checks">
         <li><span class="ok green">${icon('check')}</span>Free to play</li>
         <li><span class="ok purple">${icon('shield')}</span>No sign-up</li>
-        <li><span class="ok amber">${icon('workspace_premium')}</span>A new daily challenge every day</li>
+        <li><span class="ok amber">${icon('workspace_premium')}</span>A new daily challenge and six daily puzzles</li>
       </ul>
     </div>
     <div class="home-art" aria-hidden="true">
@@ -154,6 +154,12 @@ function homePage(guides = []) {
   </div>
   <div class="wrap-wide home-daily-wrap" id="daily">${homeDaily()}</div>
 </section>
+
+<section class="home-games puzzle-section" id="daily-puzzles"><div class="wrap-wide">
+  <div class="section-head reveal"><p class="kicker">New every day</p><h2>Daily puzzles</h2>
+    <p>Six quick logic and word puzzles with a fresh one every day, the same as in the BrainBuzz app. Play today’s, then practise as much as you like.</p></div>
+  <div class="home-grid-wrap"><div class="home-grid">${DAILY_PUZZLES.map(homeCard).join('')}</div></div>
+</div></section>
 
 <section class="home-games" id="games"><div class="wrap-wide">
   <div class="section-head reveal"><p class="kicker">Play in your browser</p><h2>Pick your brain game</h2>
@@ -244,6 +250,10 @@ function playHub() {
   </div>
 </div></section>
 <section class="hub-daily-wrap"><div class="wrap">${hubDaily()}</div></section>
+<section class="hub-games puzzle-section" id="daily-puzzles"><div class="wrap">
+  <div class="section-head reveal"><h2>Daily puzzles</h2><p>A new Crowns, Sun &amp; Moon, Number Trail, Sudoku 6×6, Clue Link and Word Ladder every day, the same as in the app.</p></div>
+  <div class="hub-grid-wrap"><div class="hub-grid">${DAILY_PUZZLES.map(hubCard).join('')}</div></div>
+</div></section>
 <section class="hub-games"><div class="wrap">
   <h2 class="visually-hidden">All games</h2>
   <div class="hub-filters" role="group" aria-label="Filter games by category" data-filters hidden>
@@ -265,7 +275,7 @@ ${ctaBand('play_hub_cta')}`;
     path: '/play/',
     file: 'play/index.html',
     title: 'Play Free Brain Games Online: Memory, Logic & Maths',
-    description: 'Ten free brain games and a Daily Challenge, from Memory Matrix and Logic Path to 2048 Merge Challenge, Word Detective and Sudoku Daily. No sign-up.',
+    description: 'Free brain games, a Daily Challenge and six daily puzzles, from Memory Matrix and Logic Path to Crowns, Sun & Moon and Word Ladder. No sign-up.',
     body,
     jsonLd: [
       breadcrumbLd([['Home', '/'], ['Play Games', '/play/']]),
@@ -281,7 +291,7 @@ ${ctaBand('play_hub_cta')}`;
 
 function gamePage(g, guides = []) {
   const copy = GAME_COPY[g.type];
-  const others = LIBRARY.filter((o) => o.type !== g.type).slice(0, 3);
+  const others = (g.puzzle ? DAILY_PUZZLES : LIBRARY).filter((o) => o.type !== g.type).slice(0, 3);
   const ruleList = g.type === 'DAILY' || g.levels === false;
   const levels = ruleList
     ? `<ul>${g.rules().map((r) => `<li>${r}</li>`).join('')}</ul>`
@@ -350,6 +360,7 @@ ${ctaBand(`game_cta_${g.slug}`)}`;
 function aboutPage() {
   const rows = [
     ['7 brain games and the Daily Challenge', 'yes', 'yes'],
+    ['6 daily puzzles (Crowns, Sun & Moon, Number Trail, Sudoku 6×6, Clue Link, Word Ladder)', 'yes', 'yes'],
     ['2048 Merge Challenge, Word Detective and Sudoku Daily', 'yes', 'no'],
     ['Difficulty', '100 levels per game, unlocked as you pass', 'Easy, Medium and Hard; Medium and Hard after a short optional video'],
     ['Hints', 'Free', 'Some free; more with optional videos'],

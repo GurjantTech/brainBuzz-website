@@ -85,6 +85,21 @@ export class KRandom {
     return this.nextBits(24) / (1 << 24);
   }
 
+  /** Kotlin nextDouble(): 53 random bits, from a 26-bit and a 27-bit draw. */
+  nextDouble() {
+    const hi = this.nextBits(26);
+    const lo = this.nextBits(27);
+    return (hi * 134217728 + lo) / 9007199254740992;
+  }
+
+  /** Kotlin nextDouble(from, until) for finite bounds. */
+  nextDoubleRange(from, until) {
+    if (!(until > from)) throw new RangeError(`Empty range ${from}..${until}`);
+    const r = from + this.nextDouble() * (until - from);
+    // Kotlin returns until.nextDown() if rounding lands on [until]; that's the largest double below it.
+    return r >= until ? until - Number.EPSILON * until / 2 : r;
+  }
+
   /** Kotlin IntRange.random(random) for first..last inclusive. */
   intIn(first, last) {
     return this.nextIntRange(first, last + 1);

@@ -170,4 +170,94 @@ export const GAME_COPY = {
       'When you place a number, notes for it in the same row, column and box are cleared for you.',
     ],
   },
+  CROWNS: {
+    metaTitle: 'Crowns: Free Daily Logic Puzzle Online',
+    description: 'Play Crowns free: place one crown in every row, column and colour region, with no two crowns touching. A new puzzle every day, plus unlimited practice.',
+    intro: [
+      'Crowns is a logic puzzle on a square board split into colour regions. Place exactly one crown in every row, every column and every colour region, and keep crowns apart: no two crowns may touch, not even diagonally.',
+      'Every board has exactly one solution, so you never need to guess. Today’s puzzle is the same for everyone and the same as in the BrainBuzz app, on a 7×7 board. Practice puzzles are 6×6 on Easy, 7×7 on Medium and 8×8 on Hard.',
+    ],
+    scoring: 'Crowns times each puzzle. Bigger boards score more points; each hint takes a little off. Today’s puzzle counts once a day, and your best times are saved in this browser.',
+    hint: 'Hints are free. A hint first removes a crown that’s in the wrong place, otherwise it places one correct crown that can’t be moved.',
+    tips: [
+      'Start with the smallest colour regions: a region of one or two squares leaves very few places for its crown.',
+      'Mark squares with ✕ as soon as you rule them out. Every square around a crown, and the rest of its row, column and region, is a ✕.',
+      'If a colour region fits entirely inside one row or column, no other region can use that row or column.',
+    ],
+  },
+  SUN_MOON: {
+    metaTitle: 'Sun & Moon: Free Daily Binary Logic Puzzle',
+    description: 'Play Sun & Moon free: fill a 6×6 grid so every row and column has three suns and three moons, never three in a row. A new puzzle every day.',
+    intro: [
+      'Sun & Moon is a 6×6 logic puzzle. Fill every square with a sun or a moon so that each row and each column has three of each, and no more than two of the same symbol sit side by side in a line.',
+      'Some neighbouring squares are linked: = means the two squares hold the same symbol, × means they’re different. Every puzzle has exactly one solution. Today’s puzzle is the same for everyone and the same as in the BrainBuzz app.',
+    ],
+    scoring: 'Sun & Moon times each puzzle; harder puzzles start with fewer symbols on the board and score more. Squares that break a rule turn red straight away. Today’s puzzle counts once a day.',
+    hint: 'Hints are free. A hint fixes a square that’s wrong, or otherwise fills in one empty square correctly.',
+    tips: [
+      'Two of the same side by side? The squares on both ends of the pair must be the other symbol.',
+      'A gap between two of the same symbol (sun, empty, sun) must be the other symbol.',
+      'Once a line has three suns, all its empty squares are moons, and the other way round.',
+    ],
+  },
+  NUMBER_TRAIL: {
+    metaTitle: 'Number Trail: Free Daily Path Puzzle Online',
+    description: 'Play Number Trail free: draw one path through every square of the grid, visiting the numbers in order. A new puzzle every day, plus practice.',
+    intro: [
+      'Number Trail is a path puzzle. Starting on 1, draw one line that passes through every square of the grid exactly once, moving up, down, left or right. The line has to reach the numbered squares in order, 1, 2, 3 and so on, and finish on the highest number.',
+      'Drag with your finger or mouse to draw, drag back to undo, or use the arrow keys. Today’s puzzle is 6×6 and the same as in the BrainBuzz app; practice boards are 5×5, 6×6 or 7×7 with fewer numbers on harder boards.',
+    ],
+    scoring: 'Number Trail times each puzzle; bigger boards score more points. Any path that follows the rules counts. Today’s puzzle counts once a day.',
+    hint: 'Hints are free. A hint keeps the part of your path that matches the solution and draws the next three squares.',
+    tips: [
+      'Corner squares have only two neighbours, so the path must enter and leave them along the edges.',
+      'Don’t leave a square that can only be reached from one side: it would have to be the end of the path.',
+      'Look at where each number is and plan the route between it and the next one before you draw.',
+    ],
+  },
+  SUDOKU_SIX: {
+    metaTitle: 'Sudoku 6×6: Free Daily Mini Sudoku Online',
+    description: 'Play Sudoku 6×6 free: fill the grid so every row, column and 2×3 box has 1 to 6. A new puzzle every day, plus Easy, Medium and Hard practice.',
+    intro: [
+      'Sudoku 6×6 is a quicker take on the classic number puzzle. Fill every empty square so that each row, each column and each 2×3 box contains the numbers 1 to 6 exactly once. Every puzzle has exactly one solution.',
+      'Today’s puzzle is the same for everyone and the same as in the BrainBuzz app. Practice puzzles start with about 18 clues on Easy, 13 on Medium and as few as 9 on Hard.',
+    ],
+    scoring: 'Sudoku 6×6 times each puzzle and counts mistakes; wrong numbers are marked in red straight away. Emptier puzzles score more, and each mistake or hint takes a little off.',
+    hint: 'Hints are free. A hint fills in the selected square if it needs a number, otherwise the first square that does.',
+    tips: [
+      'Each box is two rows by three columns, so a box shares its rows with only one other box.',
+      'Look for a number that can only go in one square of a row, column or box.',
+      'The number buttons show how many of each number are still to place.',
+    ],
+  },
+  CLUE_LINK: {
+    metaTitle: 'Clue Link: Free Daily Category Word Puzzle',
+    description: 'Play Clue Link free: five clues share a hidden category. Guess it with as few clues as you can. A new puzzle every day.',
+    intro: [
+      'Clue Link is a word puzzle about connections. Five clues all belong to one hidden category, such as “Things with keys” or “Words before ball”. You start with just one clue and four categories to choose from.',
+      'Every wrong guess rules that category out and reveals another clue, from the vaguest to the most telling. Today’s puzzle is the same for everyone and the same as in the BrainBuzz app.',
+    ],
+    scoring: 'Solving on the first clue scores 500 points, then 400, 300, 200 and 100 for each extra clue showing. Each wrong guess and hint also takes a little off.',
+    hint: 'Hints are free. A hint rules out one wrong category without showing another clue.',
+    tips: [
+      'Early clues are chosen to fit more than one category. Ask which choice could explain a strange clue.',
+      'Think about words, not just things: some categories are about what comes before or after the word.',
+      'Not sure yet? “Next clue” shows another clue without using up a guess, for the same points as a wrong guess.',
+    ],
+  },
+  WORD_LADDER: {
+    metaTitle: 'Word Ladder: Free Daily Word Puzzle with Clues',
+    description: 'Play Word Ladder free: climb from one four-letter word to another, changing one letter per rung. Each rung has a clue. A new ladder every day.',
+    intro: [
+      'Word Ladder is a classic word game with clues. The top word is given. Each rung below it is a new four-letter word that changes exactly one letter of the word above, and every rung has a clue to help you find it.',
+      'Click a rung and type the word, with your keyboard or the letters on screen. Today’s ladder is the same for everyone and the same as in the BrainBuzz app.',
+    ],
+    scoring: 'Longer ladders score more points; each wrong word and hint takes a little off. Today’s ladder counts once a day, and your best times are saved in this browser.',
+    hint: 'Hints are free. A hint keeps the right letters you’ve typed on a rung and adds the next one.',
+    tips: [
+      'Solve the rungs you’re sure of first: a solved neighbour tells you three of the four letters.',
+      'If a word fits the clue but isn’t accepted, check it changes only one letter from the solved rung next to it.',
+      'Use the arrow keys to move between rungs without the mouse.',
+    ],
+  },
 };
