@@ -126,8 +126,17 @@ export const currentStreak = (stats, today) =>
 
 const EMOJI = { correct: '🟩', present: '🟨', absent: '⬜' };
 
-/** Spoiler-free result: puzzle number, guess count and coloured squares, never the letters. */
-export function shareText(epochDay, answer, guesses, won, url) {
+/**
+ * Spoiler-free result: puzzle number, guess count, streak and coloured squares, never the letters.
+ *   🕵️ BrainBuzz Word Detective #63 4/6
+ *   🔥 3-day streak
+ *   (blank line, then the squares, then the link)
+ */
+export function shareText(epochDay, answer, guesses, won, url, streak = 0) {
   const rows = guesses.map((g) => score(answer, g).map((m) => EMOJI[m]).join(''));
-  return `BrainBuzz Word Detective #${puzzleNumber(epochDay)} ${won ? guesses.length : 'X'}/${MAX_GUESSES}\n${rows.join('\n')}\n${url}`;
+  const lines = [`🕵️ BrainBuzz Word Detective #${puzzleNumber(epochDay)} ${won ? guesses.length : 'X'}/${MAX_GUESSES}`];
+  if (won && streak > 1) lines.push(`🔥 ${streak}-day streak`);
+  lines.push('', ...rows, '');
+  lines.push(won ? `Can you beat me? Play today’s word: ${url}` : `Can you crack it? Play today’s word: ${url}`);
+  return lines.join('\n');
 }

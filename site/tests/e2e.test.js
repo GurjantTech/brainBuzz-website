@@ -840,10 +840,17 @@ async function suiteDetective(browser) {
   // finish scrolling into view first.
   await sleep(900);
   await page.click('.wd-panel .btn-primary');
-  await page.waitForFunction(() => document.querySelector('.wd-share-note').textContent.length > 0, { timeout: 3000 });
+  await page.waitForSelector('.share-dialog[open] .share-preview', { timeout: 3000 });
+  const shown = await page.$eval('.share-preview', (e) => e.textContent);
+  check('Detective: share opens a window showing the result', shown.includes(`#${D.puzzleNumber(today)} 2/6`) && !shown.includes(answer) && /🟩/.test(shown), shown);
+  await page.click('.share-copy');
+  await page.waitForFunction(() => document.querySelector('.share-copy').textContent.includes('Copied'), { timeout: 3000 });
   const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
-  const note = await page.$eval('.wd-share-note', (e) => e.textContent);
-  check('Detective: share copies a spoiler-free result', note.includes('Copied') && clip.includes(`#${D.puzzleNumber(today)} 2/6`) && !clip.includes(answer) && /🟩/.test(clip), `note="${note}" clip="${clip}"`);
+  const toastShown = !!(await page.$('.share-toast'));
+  check('Detective: Copy copies the spoiler-free result and says so', clip === shown && toastShown, `clip="${clip}"`);
+  await page.keyboard.press('Escape');
+  await sleep(100);
+  check('Detective: Escape closes the share window', !(await page.$('.share-dialog')));
 
   await page.reload({ waitUntil: 'networkidle0' });
   await page.waitForSelector('.wd-panel .results');
@@ -881,9 +888,12 @@ async function suiteDetective(browser) {
   check('Detective: a loss reveals the answer', lost.includes('The word was') && lost.includes(answer));
   check('Detective: a loss counts once and resets the streak', ls.played === 1 && ls.won === 0 && ls.streak === 0);
   await lose.$eval('.wd-panel .btn-primary', (btn) => btn.click());
-  await lose.waitForSelector('.wd-share-text', { timeout: 3000 });
-  check('Detective: without share or clipboard, the result is shown to copy', (await lose.$eval('.wd-share-note', (e) => e.textContent)).includes('Sharing isn’t available')
-    && (await lose.$eval('.wd-share-text', (e) => e.value)).includes('X/6'));
+  await lose.waitForSelector('.share-dialog[open]', { timeout: 3000 });
+  await lose.click('.share-copy');
+  await sleep(150);
+  check('Detective: without a clipboard, the result is selected to copy by hand', (await lose.$eval('.share-status', (e) => e.textContent)).includes('blocked')
+    && (await lose.$eval('.share-preview', (e) => e.textContent)).includes('X/6')
+    && (await lose.evaluate(() => getSelection().toString())).includes('X/6'));
   check('Detective: no page errors (fallbacks)', lose.errors.length === 0, lose.errors.join(' | '));
   await lose.ctx.close();
 }
