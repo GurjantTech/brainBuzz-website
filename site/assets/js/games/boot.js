@@ -17,6 +17,13 @@ const loaders = {
   MERGE: () => import('./merge.js').then((m) => m.default),
   DETECTIVE: () => import('./detective.js').then((m) => m.default),
   SUDOKU: () => import('./sudoku.js').then((m) => m.default),
+  // The daily puzzles share one module, with a board per game.
+  CROWNS: () => import('./puzzles.js').then((m) => m.default),
+  SUN_MOON: () => import('./puzzles.js').then((m) => m.default),
+  NUMBER_TRAIL: () => import('./puzzles.js').then((m) => m.default),
+  SUDOKU_SIX: () => import('./puzzles.js').then((m) => m.default),
+  CLUE_LINK: () => import('./puzzles.js').then((m) => m.default),
+  WORD_LADDER: () => import('./puzzles.js').then((m) => m.default),
 };
 
 const stage = document.getElementById('game');

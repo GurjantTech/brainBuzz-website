@@ -67,6 +67,9 @@ if ('IntersectionObserver' in window) {
   reveals.forEach((el) => el.classList.add('in'));
 }
 
+/** The daily puzzles: their cards show whether today's puzzle is solved. */
+const PUZZLES = ['CROWNS', 'SUN_MOON', 'NUMBER_TRAIL', 'SUDOKU_SIX', 'CLUE_LINK', 'WORD_LADDER'];
+
 // Game cards: show this browser's best score, like the app's "New" / best badge.
 // Word Detective shows its daily streak and Sudoku Daily the puzzles solved instead.
 function cardBadge(type) {
@@ -78,6 +81,10 @@ function cardBadge(type) {
   if (type === 'SUDOKU') {
     const n = webData('sudoku').solved;
     return Number.isInteger(n) && n > 0 ? ['task_alt', String(n), `${n} ${n === 1 ? 'puzzle' : 'puzzles'} solved`] : null;
+  }
+  if (PUZZLES.includes(type)) {
+    const daily = (webData(type.toLowerCase()).daily || {})[todayEpochDay()];
+    return daily && Number.isFinite(daily.ms) ? ['check_circle', 'Solved today', 'Today’s puzzle solved'] : null;
   }
   const best = topScore(type);
   return best === null ? null : ['emoji_events', formatNumber(best), `Your best: ${formatNumber(best)}`];

@@ -109,6 +109,19 @@ const GAME_ART = {
     <path d="M28 12v48M44 12v48M12 28h48M12 44h48" stroke="#1d4fa0" stroke-width="1.5"/>
     ${letter(20, 25, '1', '#1d2a55', 12)}${letter(36, 25, '3', '#1d2a55', 12)}${letter(52, 25, '7', '#1d2a55', 12)}${letter(20, 41, '6', '#1d2a55', 12)}${letter(20, 57, '7', '#1d2a55', 12)}
     <g transform="rotate(40 58 52)"><rect x="54" y="34" width="9" height="30" rx="2" fill="#ffb000"/><polygon points="54,64 63,64 58.5,72" fill="#ffd9a0"/><rect x="54" y="30" width="9" height="6" rx="2" fill="#ff7a9c"/></g>`],
+  CROWNS: ['#f1e2ff', '#b57be0', () => `${tile(12, 12, 27, 27, '#ffc9de', 4)}${tile(41, 12, 27, 27, '#b9e4ff', 4)}${tile(12, 41, 27, 27, '#c3f0c8', 4)}${tile(41, 41, 27, 27, '#ffe08a', 4)}
+    <path d="M24 54l-3-17 9 7 10-12 10 12 9-7-3 17z" fill="#ffc531" stroke="#7a3db0" stroke-width="2.5" stroke-linejoin="round"/><rect x="24" y="54" width="32" height="6" rx="2" fill="#ffc531" stroke="#7a3db0" stroke-width="2.5"/>`],
+  SUN_MOON: ['#ffe8cc', '#ffa94d', () => `${tile(10, 10, 60, 60, '#fff', 10)}<circle cx="29" cy="32" r="11" fill="#ffa41b" stroke="#e8590c" stroke-width="3"/>
+    <path d="M54 38a13 13 0 1 0 6 22 10 10 0 1 1-6-22z" fill="#4c6ef5"/><text x="40" y="66" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="12" fill="#7a3e00">=</text>`],
+  NUMBER_TRAIL: ['#dbeafe', '#74a9f5', () => `${tile(10, 10, 60, 60, '#fff', 10)}<path d="M22 22h36v18H22v18h36" fill="none" stroke="#4dabf7" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="22" cy="22" r="8" fill="#1971c2"/><circle cx="58" cy="58" r="8" fill="#1971c2"/>${letter(22, 26.5, '1', '#fff', 11)}${letter(58, 62.5, '2', '#fff', 11)}`],
+  SUDOKU_SIX: ['#d3f9e8', '#4fc59b', () => `<rect x="12" y="12" width="56" height="56" rx="6" fill="#fff" stroke="#05493a" stroke-width="2"/>
+    <path d="M40 12v56M12 30.7h56M12 49.3h56" stroke="#05493a" stroke-width="2"/><path d="M21.3 12v56M30.7 12v56M49.3 12v56M58.7 12v56M12 21.3h56M12 40h56M12 58.7h56" stroke="#05493a" stroke-width=".8" opacity=".5"/>
+    ${letter(26, 27, '6', '#05493a', 11)}${letter(54, 46, '2', '#05493a', 11)}${letter(17, 64, '5', '#087f5b', 11)}`],
+  CLUE_LINK: ['#ffe3ec', '#f783ac', () => `${tile(10, 26, 30, 40, '#ffdeeb', 6)}${tile(26, 18, 30, 44, '#fff0f6', 6)}
+    <circle cx="56" cy="34" r="15" fill="#ffd43b" stroke="#a61e4d" stroke-width="2.5"/><rect x="50" y="48" width="12" height="9" rx="3" fill="#adb5bd" stroke="#a61e4d" stroke-width="2.5"/>`],
+  WORD_LADDER: ['#e5dbff', '#9775fa', () => `<path d="M26 10v60M54 10v60" stroke="#3b1f8c" stroke-width="5" stroke-linecap="round"/><path d="M26 22h28M26 37h28M26 52h28M26 66h28" stroke="#9775fa" stroke-width="5"/>
+    ${tile(30, 28, 20, 18, '#fff', 4)}${letter(40, 42, 'A', '#3b1f8c', 13)}`],
   DAILY: ['#d6f6f2', '#2fbfb0', () => `${tile(14, 18, 52, 46, '#fff', 8)}<rect x="14" y="18" width="52" height="14" rx="8" fill="#14b8a6"/>
     <circle cx="28" cy="44" r="4" fill="#14b8a6"/><circle cx="40" cy="44" r="4" fill="#14b8a6"/><circle cx="52" cy="44" r="4" fill="#14b8a6"/><circle cx="28" cy="55" r="4" fill="#14b8a6"/><circle cx="40" cy="55" r="4" fill="#2f6fed"/>`],
 };

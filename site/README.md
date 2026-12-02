@@ -9,7 +9,7 @@ It's a static site: HTML, CSS and vanilla JavaScript modules, with no framework 
 ```bash
 npm run build        # renders everything into dist/ (Node 12.20+, no npm install needed)
 npm run serve        # http://localhost:8080, which behaves like GitHub Pages (clean URLs, 404.html)
-npm test             # game engine vs the Android app's Kotlin output, plus the website-only games' rules
+npm test             # game engine and daily puzzles vs the Android app's Kotlin output, plus the website-only games' rules
 npm install          # only needed for the browser test below (installs puppeteer-core)
 npm run test:e2e     # plays every game at every level in Chrome (server must be running)
 ```
@@ -77,6 +77,14 @@ Deliberate web differences, stated on the site:
 - **Sudoku Daily** (`/play/sudoku/`): puzzles are generated in the browser from a seeded `KRandom` (the same per date and level). Clues are removed only while the solution stays unique; Easy and Medium must stay solvable with singles, and Hard prefers puzzles that need more. Every puzzle is verified before use, with a bundled, verified fallback set if generation ever fails.
 
 The guess list in `detective-words.js` is the five-letter words of SCOWL (wamerican), © 2000-2011 Kevin Atkinson, used under its permissive licence (notice kept in the file). The answer list was written for BrainBuzz.
+
+## Daily puzzles
+
+`DAILY_PUZZLES` in `assets/js/engine/models.js` lists the six daily puzzles, which are also in the Android app's "Daily puzzles" section: **Crowns** (`/play/crowns/`), **Sun & Moon** (`/play/sun-and-moon/`), **Number Trail** (`/play/number-trail/`), **Sudoku 6×6** (`/play/sudoku-6x6/`), **Clue Link** (`/play/clue-link/`) and **Word Ladder** (`/play/word-ladder/`). They have their own section on the home page and on `/play/`, and aren't in `LIBRARY`.
+
+- **Engine:** `assets/js/engine/puzzles.js` is a line-by-line port of the app's `Crowns.kt`, `SunMoon.kt`, `NumberTrail.kt`, `SudokuSix.kt`, `ClueLink.kt`, `WordLadder.kt` and `DailyPuzzles.kt`. Today's puzzle is seeded with `day × 1000003 + ordinal × 7919` (the app's `GameType` ordinal), so it's the **same puzzle as in the app on the same date**. Clue Link and Word Ladder content lists are append only, in the app's order.
+- **UI:** `assets/js/games/puzzles.js` mounts all six (a board per game). Today's puzzle counts once a day; practice puzzles are unlimited (Easy/Medium/Hard for the grid puzzles). Hints are free. Records live under `web.<type in lower case>` in `bb-progress-v1`: best times, recent daily results and the solved count.
+- **Parity:** `npm test` runs `tests/puzzles.test.js` against `tests/fixtures/puzzles-reference.jsonl`. After changing a puzzle in the app, regenerate it with the same commands as `kotlin-reference.jsonl` above, compiling `tests/fixtures/RefPuzzles.kt` instead of `RefMain.kt` and running `RefPuzzlesKt` into `tests/fixtures/puzzles-reference.jsonl`.
 
 ## Guides (`/guides/`)
 
