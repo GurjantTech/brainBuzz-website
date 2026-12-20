@@ -95,7 +95,7 @@ async function results(page, timeout = 120000) {
 }
 
 async function clickHint(page) {
-  await page.click('.hud-btn.hint');
+  await page.click('.gb-btn.hint');
 }
 
 // ---------- Solvers (run in the page) ----------
@@ -449,12 +449,23 @@ async function suiteGames(browser) {
     ODD_ONE_OUT: { slug: 'odd-one-out', play: (p, d) => playOdd(p, { wrongAt: d === 'EASY' ? [3] : [], hintAt: d === 'MEDIUM' ? 1 : -1, timeoutAt: d === 'HARD' ? 2 : -1 }) },
     WORD_SCRAMBLE: { slug: 'word-scramble', play: (p, d) => playWord(p, d === 'EASY' ? { skipAt: 1, shuffleAt: 0, wrongAt: 2 } : d === 'HARD' ? { hintAt: 0 } : {}) },
   };
+  // The website has levels 1–100 instead of the app's Easy/Medium/Hard; each tier is tested at one level in it.
+  const TIER_LEVEL = { EASY: 1, MEDIUM: 50, HARD: 90 };
   for (const [type, plan] of Object.entries(plans)) {
     for (const d of ['EASY', 'MEDIUM', 'HARD']) {
-      console.log(`\n${type} · ${d}`);
+      const level = TIER_LEVEL[d];
+      console.log(`\n${type} · ${d} (level ${level})`);
       const page = await newPage(browser, d === 'MEDIUM' ? { width: 1280, mobile: false } : {});
-      const label = await startGame(page, plan.slug, d);
-      check(`start button names the level`, label.includes(d[0] + d.slice(1).toLowerCase()), `(${label})`);
+      // Unlock up to the level under test and make it the last one played, so the setup screen selects it.
+      await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+      await page.evaluate((t, lv) => {
+        const data = JSON.parse(localStorage.getItem('bb-progress-v1') || '{}');
+        data.levels = { ...(data.levels || {}), [t]: { unlocked: lv, stars: {} } };
+        data.last = { ...(data.last || {}), [t]: `L${lv}` };
+        localStorage.setItem('bb-progress-v1', JSON.stringify(data));
+      }, type, level);
+      const label = await startGame(page, plan.slug);
+      check(`start button names the level`, label.includes(`Level ${level}`), `(${label})`);
       const t0 = Date.now();
       await plan.play(page, d);
       const r = await results(page);
@@ -467,10 +478,14 @@ async function suiteGames(browser) {
         check('perfect play is Flawless', r.title === 'Flawless!', `(${r.title})`);
       }
       if (type === 'MATRIX' && d === 'MEDIUM') check('three misses end Memory Matrix early', r.stats.some((s) => /Rounds cleared=\d+\/[5-6]$/.test(s)), `(${r.stats})`);
-      if (type === 'MEMORY') check('moves counted', r.stats.includes(`Moves=${{ EASY: 6, MEDIUM: 9, HARD: 10 }[d]}`), `(${r.stats})`);
+      if (type === 'MEMORY') {
+        // One move per pair when played perfectly, plus the one deliberate mismatch on the MEDIUM run.
+        const pairs = Number((r.stats.find((x) => x.startsWith('Pairs found=')) || '').split('=')[1]);
+        check('moves counted', pairs > 0 && r.stats.includes(`Moves=${pairs + (d === 'MEDIUM' ? 1 : 0)}`), `(${r.stats})`);
+      }
 
-      // Play again restarts at the same level; Change difficulty shows the saved best.
-      await page.click('.results .btn-row .btn-primary');
+      // Replay (or Try again) restarts the same level; the setup screen then shows that level's saved best.
+      await page.evaluate(() => [...document.querySelectorAll('.results .btn-row button')].find((b) => /Replay level|Try again/.test(b.textContent)).click());
       await page.waitForSelector('.hud');
       check('Play again starts a new game', true);
       await page.keyboard.press('Escape');
@@ -479,10 +494,11 @@ async function suiteGames(browser) {
       await page.waitForFunction(() => !document.querySelector('.overlay') && document.querySelector('.count-num'));
       check('Restart from pause begins a new countdown', true);
       await page.goto(`${BASE}/play/${plan.slug}/`, { waitUntil: 'networkidle0' });
-      const best = await page.$eval(`input[value="${d}"] + .box .diff-best`, (e) => e.textContent);
+      await page.waitForSelector('.lv-detail');
+      const remembered = await page.$eval('.lv-detail h3', (e) => e.textContent);
+      check('last level played is remembered', remembered === `Level ${level}`, `(${remembered})`);
+      const best = await page.$eval('.lv-tile.best strong', (e) => e.textContent);
       check('setup shows the saved best for that level', best.includes(r.score.toLocaleString('en-US')), `(${best})`);
-      const remembered = await page.$eval(`input[value="${d}"]`, (e) => e.checked);
-      check('last difficulty is remembered', remembered);
       check('no page errors', page.errors.length === 0, page.errors.join(' | '));
       await page.close();
     }
@@ -531,21 +547,24 @@ async function suiteDaily(browser) {
   const card = await page.evaluate(() => ({
     done: document.querySelector('[data-daily-done]').textContent,
     doneShown: !document.querySelector('[data-daily-done]').hidden,
-    next: document.querySelector('[data-daily-next]').hidden,
+    next: document.querySelector('[data-daily-next]').hidden ? '' : document.querySelector('[data-daily-next]').textContent,
     cta: document.querySelector('[data-daily-cta]').textContent,
   }));
   check('home Daily card shows today’s result', card.doneShown && card.done.includes('Solved today in 2/6'), JSON.stringify(card));
   check('home Daily card links to the result', card.cta.includes('View today’s result'));
-  check('home Daily card shows the countdown', card.next === false);
+  check('home Daily card shows a live countdown', /New word in \d+:\d\d:\d\d/.test(card.next), `(${card.next})`);
+  const html = await (await fetch(`${BASE}/`)).text();
+  check('home page HTML has no placeholder countdown', !html.includes('--:--') && html.includes('New word at midnight'));
   check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   await page.ctx.close();
 }
 
 async function suiteSite(browser) {
   console.log('\nSITE');
-  const paths = ['/', '/play/', '/about/', '/privacy/', '/contact/', '/guides/', '/guides/sudoku-for-beginners/', '/guides/best-starting-words-word-detective/', '/play/daily-challenge/', '/play/memory-matrix/', '/play/memory-match/',
-    '/play/logic-path/', '/play/odd-one-out/', '/play/word-scramble/', '/play/number-sequence/', '/play/quick-math/',
-    '/play/2048/', '/play/word-detective/', '/play/sudoku/'];
+  // Every page in the sitemap, plus the Daily Challenge (its canonical is Word Detective, so it isn't listed).
+  const sitemap = await (await fetch(`${BASE}/sitemap.xml`)).text();
+  const paths = [...sitemap.matchAll(/<loc>https:\/\/brainbuzzgame\.com([^<]+)<\/loc>/g)].map((m) => m[1]).concat('/play/daily-challenge/');
+  check('sitemap lists the pages', paths.length >= 25, `(${paths.length})`);
   for (const width of [390, 820, 1280]) {
     const page = await newPage(browser, { width, mobile: width < 600, speed: 1 });
     for (const p of paths) {
@@ -583,7 +602,7 @@ async function suiteSite(browser) {
         check(`${tag} one h1, title, description, canonical`, info.h1 === 1 && info.title.length > 10 && info.desc.length > 50 && info.canonical === `https://brainbuzzgame.com${p === '/play/daily-challenge/' ? '/play/word-detective/' : p}`, JSON.stringify({ h1: info.h1, c: info.canonical }));
         check(`${tag} title/description lengths are search-friendly`, info.title.length <= 65 && info.desc.length <= 165, `(${info.title.length}/${info.desc.length})`);
         check(`${tag} images load and have alt`, info.brokenImgs.length === 0 && info.noAlt === 0, JSON.stringify(info.brokenImgs));
-        check(`${tag} Play links are the official listing`, info.play.length >= 2 && info.play.every((u) => u.startsWith(`${PLAY_URL}&referrer=`)), `(${info.play.length})`);
+        check(`${tag} Play links are the official listing`, info.play.length >= 1 && info.play.every((u) => u.startsWith(`${PLAY_URL}&referrer=`)), `(${info.play.length})`);
         check(`${tag} structured data parses`, info.ld);
         check(`${tag} every button and link has a name`, info.unnamedButtons === 0, `(${info.unnamedButtons})`);
         const slot = p === '/' ? [`${AD_CLIENT}/1993165487`] : /^\/(play|guides)\/.+\//.test(p) ? [`${AD_CLIENT}/1076678798`] : [];
@@ -902,16 +921,16 @@ async function suiteSudoku(browser, width) {
   const mobile = width < 600;
   const tag = mobile ? 'mobile' : 'desktop';
   const today = todayEpochDay();
-  const ref = S.generate('EASY', S.dailySeed(today, 'EASY'));
+  // Today's puzzle is the Medium daily puzzle for this date (the same for everyone).
+  const ref = S.generate('MEDIUM', S.dailySeed(today, 'MEDIUM'));
   const page = await freshPage(browser, { width, mobile });
   await page.goto(`${BASE}/play/sudoku/`, { waitUntil: 'networkidle0' });
-  await page.waitForSelector('.setup-actions .btn-primary');
-  await page.evaluate(() => document.querySelector('input[value="EASY"]').click());
-  await page.click('.setup-actions .btn-primary');
+  await page.waitForSelector('.sd-daily');
+  await page.click('.sd-daily');
   await page.waitForSelector('.sd-grid');
   const cells = () => page.$$eval('.sd-cell', (els) => els.map((e) => ({ v: Number(e.childNodes.length === 1 && e.firstChild.nodeType === 3 ? e.textContent : 0), given: e.classList.contains('given'), wrong: e.classList.contains('wrong'), hinted: e.classList.contains('hinted'), notes: e.querySelector('.sd-notes') ? e.textContent : '' })));
   let c = await cells();
-  check(`Sudoku ${tag}: today’s Easy puzzle matches the generator (same for everyone)`, c.length === 81 && c.every((x, i) => (x.given ? x.v === ref.puzzle[i] : ref.puzzle[i] === 0)));
+  check(`Sudoku ${tag}: today’s puzzle matches the generator (same for everyone)`, c.length === 81 && c.every((x, i) => (x.given ? x.v === ref.puzzle[i] : ref.puzzle[i] === 0)));
   await sleep(900); // the board scrolls smoothly into view first
   const fits = await page.evaluate(() => {
     const g = document.querySelector('.sd-grid').getBoundingClientRect();
@@ -928,9 +947,8 @@ async function suiteSudoku(browser, width) {
   check(`Sudoku ${tag}: clues can’t be changed`, c[givenIdx].v === ref.puzzle[givenIdx]);
   const empties = ref.puzzle.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
   const e0 = empties[0];
-  const wrongDigit = (ref.solution[e0] % 9) + 1;
   await clickCell(e0);
-  await page.keyboard.press(String(wrongDigit));
+  await page.keyboard.press(String((ref.solution[e0] % 9) + 1));
   c = await cells();
   check(`Sudoku ${tag}: a wrong number is marked and counted`, c[e0].wrong && (await page.$eval('.hud', (e) => e.textContent)).includes('1 mistake'));
   await page.keyboard.press('Backspace');
@@ -948,10 +966,10 @@ async function suiteSudoku(browser, width) {
   await page.click(`.sd-num:nth-child(${ref.solution[e1]})`);
   c = await cells();
   check(`Sudoku ${tag}: number pad enters a number`, c[e1].v === ref.solution[e1] && !c[e1].wrong);
-  await page.click('.hud-btn.hint');
+  await page.click('.gb-btn.hint');
   c = await cells();
   const hinted = c.findIndex((x) => x.hinted);
-  check(`Sudoku ${tag}: hint fills a correct number`, hinted >= 0 && c[hinted].v === ref.solution[hinted] && (await page.$eval('.hud-btn.hint', (e) => e.textContent)).includes('1'));
+  check(`Sudoku ${tag}: hint fills a correct number`, hinted >= 0 && c[hinted].v === ref.solution[hinted]);
 
   await page.reload({ waitUntil: 'networkidle0' });
   await page.waitForSelector('.sd-continue');
@@ -960,47 +978,72 @@ async function suiteSudoku(browser, width) {
   c = await cells();
   check(`Sudoku ${tag}: progress survives a reload`, c[e1].v === ref.solution[e1] && c[hinted].hinted && (await page.$eval('.hud', (e) => e.textContent)).includes('1 mistake'));
 
-  // Solve the rest with the keyboard (arrow keys between cells).
-  c = await cells();
-  for (const i of empties) {
-    if (c[i].v === ref.solution[i]) continue;
-    await clickCell(i);
-    await page.keyboard.press(String(ref.solution[i]));
-  }
-  await page.waitForSelector('.results', { timeout: 4000 });
-  const res = await page.$eval('.results', (e) => e.textContent);
-  const data = (await progress(page)).web.sudoku;
+  const solveAll = async (solution, puzzle) => {
+    const now = await cells();
+    for (let i = 0; i < 81; i++) {
+      if (puzzle[i] || now[i].v === solution[i]) continue;
+      await clickCell(i);
+      await page.keyboard.press(String(solution[i]));
+    }
+    await page.waitForSelector('.results', { timeout: 4000 });
+    return page.$eval('.results', (e) => e.textContent);
+  };
+  let res = await solveAll(ref.solution, ref.puzzle);
+  let data = (await progress(page)).web.sudoku;
   check(`Sudoku ${tag}: completing the grid shows the result`, res.includes('Solved!') && res.includes('Mistakes'), res.slice(0, 60));
-  check(`Sudoku ${tag}: best time, daily completion and solved count are saved`, data.best.EASY > 0 && data.daily[today].EASY && data.solved === 1 && data.current === null, JSON.stringify(data).slice(0, 120));
-  await page.click('.results .btn-secondary');
-  await page.waitForSelector('.diff-option');
-  check(`Sudoku ${tag}: setup shows today’s puzzle as solved`, (await page.$eval('input[value="EASY"] + .box', (e) => e.textContent)).includes('Today’s puzzle solved'));
+  check(`Sudoku ${tag}: best time, today’s completion and solved count are saved`, data.best.DAILY > 0 && data.daily[today].MEDIUM && data.solved === 1 && data.current === null, JSON.stringify(data).slice(0, 160));
+  await page.click('.results .btn-primary'); // All levels
+  await page.waitForSelector('.sd-daily');
+  check(`Sudoku ${tag}: setup shows today’s puzzle as solved`, (await page.$eval('.sd-daily', (e) => e.textContent)).includes('Replay today’s puzzle'));
   // Replaying today's puzzle doesn't count twice.
-  await page.click('.setup-actions .btn-primary');
+  await page.click('.sd-daily');
   await page.waitForSelector('.sd-grid');
-  c = await cells();
-  for (const i of empties) { await clickCell(i); await page.keyboard.press(String(ref.solution[i])); }
-  await page.waitForSelector('.results', { timeout: 4000 });
+  await solveAll(ref.solution, ref.puzzle);
   check(`Sudoku ${tag}: replaying today’s puzzle doesn’t add to the solved count`, (await progress(page)).web.sudoku.solved === 1);
 
-  // Arrow keys move the selection; a random Hard puzzle generates quickly.
-  await page.click('.results .btn-secondary');
-  await page.waitForSelector('.diff-option');
-  await page.evaluate(() => document.querySelector('input[value="HARD"]').click());
-  const t0 = Date.now();
-  await page.click('.setup-actions .btn-secondary');
+  // Level 1 is the same puzzle for everyone; solving it unlocks level 2.
+  await page.click('.results .btn-primary');
+  await page.waitForSelector('.lv-start-btn');
+  check(`Sudoku ${tag}: the level map starts at Level 1`, (await page.$eval('.lv-start-btn', (e) => e.textContent)).includes('Level 1'));
+  const lv1 = S.generate(1, S.levelSeed(1));
+  await page.click('.lv-start-btn');
   await page.waitForSelector('.sd-grid');
-  const genMs = Date.now() - t0;
+  c = await cells();
+  check(`Sudoku ${tag}: Level 1 matches the generator`, c.every((x, i) => (x.given ? x.v === lv1.puzzle[i] : lv1.puzzle[i] === 0)));
+  res = await solveAll(lv1.solution, lv1.puzzle);
+  data = await progress(page);
+  check(`Sudoku ${tag}: solving Level 1 unlocks Level 2 with three stars`, res.includes('Level 2 unlocked') && data.levels.SUDOKU.unlocked === 2 && data.levels.SUDOKU.stars[1] === 3 && data.web.sudoku.solved === 2, res.slice(0, 80));
+
+  // Arrow keys move the selection.
+  await page.click('.results .next-level');
+  await page.waitForSelector('.sd-grid');
+  await clickCell(10);
   const sel = () => page.$eval('.sd-cell.selected', (e) => Array.prototype.indexOf.call(e.parentNode.children, e));
   const s1 = await sel();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowDown');
   const s2 = await sel();
-  check(`Sudoku ${tag}: arrow keys move the selection`, s2 === Math.floor(s1 / 9 + 1) % 9 * 9 + ((s1 % 9) + 1) % 9, `${s1}→${s2}`);
+  check(`Sudoku ${tag}: arrow keys move the selection`, s1 === 10 && s2 === 20, `${s1}→${s2}`);
+
+  // The hardest level generates quickly.
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('bb-progress-v1'));
+    d.levels.SUDOKU.unlocked = 100;
+    d.web.sudoku.current = null;
+    d.web.sudoku.last = 100;
+    localStorage.setItem('bb-progress-v1', JSON.stringify(d));
+  });
+  await page.goto(`${BASE}/play/sudoku/`, { waitUntil: 'networkidle0' });
+  await page.waitForSelector('.lv-start-btn');
+  const startLabel = await page.$eval('.lv-start-btn', (e) => e.textContent);
+  const t0 = Date.now();
+  await page.click('.lv-start-btn');
+  await page.waitForSelector('.sd-grid');
+  const genMs = Date.now() - t0;
   const givens = (await cells()).filter((x) => x.given).length;
-  check(`Sudoku ${tag}: random Hard puzzle is ready quickly`, genMs < 2500 && givens >= 22 && givens <= 32, `${genMs}ms, ${givens} clues`);
+  check(`Sudoku ${tag}: Level 100 is ready quickly`, startLabel.includes('Level 100') && genMs < 2500 && givens >= 20 && givens <= 30, `${startLabel} ${genMs}ms, ${givens} clues`);
   await page.goto(`${BASE}/play/`, { waitUntil: 'networkidle0' });
-  check(`Sudoku ${tag}: game card shows puzzles solved`, (await page.$eval('[data-best="SUDOKU"]', (e) => e.textContent)) === '1');
+  check(`Sudoku ${tag}: game card shows puzzles solved`, (await page.$eval('[data-best="SUDOKU"]', (e) => e.textContent)) === '2');
   check(`Sudoku ${tag}: no page errors`, page.errors.length === 0, page.errors.join(' | '));
   await page.ctx.close();
 }
@@ -1028,6 +1071,71 @@ async function suiteWeb(browser) {
   await page.ctx.close();
 }
 
+// ---------- Daily puzzles (Crowns, Sun & Moon, Number Trail, Sudoku 6×6, Clue Link, Word Ladder) ----------
+
+/** Solves the open puzzle with hints only (each hint is a correct move), then reads the results. */
+async function solveWithHints(page, type) {
+  for (let i = 0; i < 160; i++) {
+    if (await page.$('.results .big-score')) break;
+    const status = await page.$eval('.pz-status', (e) => e.textContent).catch(() => '');
+    if (type === 'CLUE_LINK' && /Nothing to hint/.test(status)) {
+      // Every wrong category is ruled out: the one left is the answer.
+      await page.evaluate(() => document.querySelector('.cl-option:not(:disabled)').click());
+    } else {
+      // The last hint solves the puzzle and the results replace the board 450 ms later; a click landing
+      // during that swap finds no button, which is fine: the loop then sees the results.
+      await page.click('.gb-btn.hint').catch(() => sleep(300));
+    }
+    await sleep(40);
+  }
+  await page.waitForSelector('.results .big-score', { timeout: 5000 });
+  return page.evaluate(() => ({
+    title: document.querySelector('.results h2').textContent,
+    time: document.querySelector('.results .big-score').firstChild.textContent,
+  }));
+}
+
+async function suitePuzzles(browser) {
+  console.log('\nDAILY PUZZLES');
+  const PUZZLES = [['CROWNS', 'crowns'], ['SUN_MOON', 'sun-and-moon'], ['NUMBER_TRAIL', 'number-trail'], ['SUDOKU_SIX', 'sudoku-6x6'], ['CLUE_LINK', 'clue-link'], ['WORD_LADDER', 'word-ladder']];
+  for (const [type, slug] of PUZZLES) {
+    for (const width of [390, 1280]) {
+      const tag = `${slug} @${width}`;
+      const page = await freshPage(browser, { width, mobile: width < 600 });
+      await page.goto(`${BASE}/play/${slug}/`, { waitUntil: 'networkidle0' });
+      await page.waitForSelector('.pz-play');
+      const intro = await page.evaluate(() => ({
+        how: document.querySelectorAll('.side-stack ol li').length,
+        example: !!document.querySelector('#example'),
+        tips: document.querySelectorAll('#tips + ul li').length,
+      }));
+      check(`${tag} loads with how-to-play, a worked example and tips`, intro.how >= 3 && intro.example && intro.tips >= 3, JSON.stringify(intro));
+      await page.click('.pz-play');
+      await page.waitForSelector('.pz-board-host > *');
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      check(`${tag} board fits the screen`, overflow <= 0, `(${overflow}px)`);
+      const r = await solveWithHints(page, type);
+      check(`${tag} today's puzzle can be solved`, r.title === 'Solved!' && /\d+:\d\d/.test(r.time), JSON.stringify(r));
+      const rec = ((await progress(page)).web || {})[type.toLowerCase()] || {};
+      check(`${tag} today's result is saved once`, rec.solved === 1 && Object.keys(rec.daily || {}).length === 1, JSON.stringify(rec));
+      await page.reload({ waitUntil: 'networkidle0' });
+      await page.waitForSelector('.pz-setup');
+      const setup = await page.evaluate(() => ({ h2: document.querySelector('.pz-today h2').textContent, next: (document.querySelector('.pz-next') || {}).textContent || '' }));
+      check(`${tag} shows today as solved with a live countdown`, /solved/.test(setup.h2) && /New puzzle in \d+:\d\d:\d\d/.test(setup.next), JSON.stringify(setup));
+      // A practice puzzle (Hard for the grid puzzles) also plays to the end.
+      const practice = await page.$$('.pz-practice button');
+      await practice[practice.length - 1].click();
+      await page.waitForSelector('.pz-board-host > *');
+      const p2 = await solveWithHints(page, type);
+      check(`${tag} a practice puzzle can be solved`, p2.title === 'Solved!', JSON.stringify(p2));
+      const after = (await progress(page)).web[type.toLowerCase()] || {};
+      check(`${tag} practice adds to puzzles solved, not to today's result`, after.solved === 2 && Object.keys(after.daily || {}).length === 1, JSON.stringify(after));
+      check(`${tag} no page errors`, page.errors.length === 0, page.errors.join(' | '));
+      await page.ctx.close();
+    }
+  }
+}
+
 (async () => {
   const browser = await puppeteer.launch({ executablePath: CHROME, args: ['--no-sandbox', '--headless=new'] });
   const only = process.argv[2];
@@ -1036,6 +1144,7 @@ async function suiteWeb(browser) {
     if (!only || only === 'daily') await suiteDaily(browser);
     if (!only || only === 'games') await suiteGames(browser);
     if (!only || only === 'web') await suiteWeb(browser);
+    if (!only || only === 'puzzles') await suitePuzzles(browser);
   } catch (e) {
     failures.push(`crashed: ${e.stack}`);
     console.error(e);

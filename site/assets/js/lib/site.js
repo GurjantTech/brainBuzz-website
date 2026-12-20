@@ -30,4 +30,10 @@ export function playUrl(placement) {
 
 export const TAGLINE = 'Think Today. Better Tomorrow.';
 export const DISCLAIMER =
-  "BrainBuzz games are puzzles for enjoyment and practice. They are not a medical or scientific tool and aren't proven to raise IQ.";
+  "BrainBuzz games are puzzles for enjoyment and practice. They are not a medical or scientific tool, and they aren't proven to raise IQ or to improve memory, attention or other abilities outside the games.";
+
+/**
+ * The person behind BrainBuzz, shown on the About page and as the byline of every guide. Fill in `name`
+ * (and optionally a one-sentence `bio`) to publish it; while `name` is empty, pages say "the BrainBuzz team".
+ */
+export const AUTHOR = { name: '', bio: '' };

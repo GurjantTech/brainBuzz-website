@@ -264,7 +264,6 @@ p { margin: 0 0 1em; }
 .theme-toggle .i-dark { display: none; }
 :root[data-theme='dark'] .theme-toggle .i-dark { display: block; }
 :root[data-theme='dark'] .theme-toggle .i-light { display: none; }
-.header-cta { display: none; }
 .play-logo-chip { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #fff; }
 .play-logo-chip .play-logo { width: 13px; height: 14px; margin-left: 2px; }
 .nav-toggle { display: inline-grid; }
@@ -277,11 +276,9 @@ p { margin: 0 0 1em; }
 .mobile-nav.open { transform: none; opacity: 1; visibility: visible; }
 .mobile-nav a:not(.btn) { padding: 12px 14px; border-radius: 14px; text-decoration: none; color: var(--ink); font-weight: 600; font-size: 1.05rem; }
 .mobile-nav a:not(.btn):hover, .mobile-nav a[aria-current='page'] { background: var(--surface-variant); }
-.mobile-nav .btn { margin-top: 8px; }
 @media (min-width: 960px) {
   .nav { display: flex; }
   .nav-toggle, .mobile-nav { display: none; }
-  .header-cta { display: inline-flex; }
 }
 
 /* Sections */
@@ -1654,3 +1651,32 @@ body.home main > :last-child { margin-bottom: var(--home-gap); }
 .gx-sudoku tr:nth-child(3n) td { border-bottom: 2px solid var(--ink); }
 .gx-sudoku td:nth-child(3n) { border-right: 2px solid var(--ink); }
 .gx-sudoku td.mark { background: var(--teal-container); color: var(--teal-deep, var(--teal)); font-weight: 800; }
+
+/* Guide diagrams for the daily puzzles (src/guides.js) and the Sun & Moon line on game pages (src/content.js). */
+.gx-shot { width: min(300px, 100%); margin: 0 auto 28px; }
+.gx-shot img { width: 100%; height: auto; border-radius: 18px; box-shadow: 0 6px 24px rgb(40 20 90 / 0.14); }
+.gx-shot figcaption { margin-top: 8px; font-size: 0.85rem; color: var(--ink-2); text-align: center; }
+.gx-grid { border-collapse: collapse; border: 2px solid var(--ink); background: var(--surface); font-family: var(--font-display); }
+.gx-grid td {
+  position: relative; width: clamp(34px, 11vw, 46px); height: clamp(34px, 11vw, 46px); padding: 0; text-align: center;
+  vertical-align: middle; border: 1px solid var(--outline); font-size: clamp(1rem, 3.8vw, 1.25rem); font-weight: 600; color: var(--ink);
+}
+.gx-crowns td small { position: absolute; left: 3px; top: 1px; font-size: 0.6rem; font-family: var(--font-body); opacity: 0.75; }
+.gx-crowns td { color: #1c1830; }
+.gx-crowns td.er { border-right: 3px solid #1c1830; }
+.gx-crowns td.eb { border-bottom: 3px solid #1c1830; }
+.gx-crown { font-size: 1.35em; line-height: 1; }
+.gx-crowns .rg0 { background: #b9dcff; } .gx-crowns .rg1 { background: #c3efc6; } .gx-crowns .rg2 { background: #ffd2ad; }
+.gx-crowns .rg3 { background: #ffc9dc; } .gx-crowns .rg4 { background: #ffe58a; } .gx-crowns .rg5 { background: #ff9d9d; }
+.gx-crowns .rg6 { background: #a8ece4; } .gx-crowns .rg7 { background: #d9d6e3; }
+.gx-sm .sun { color: #c25e00; } .gx-sm .moon { color: #4b3fb0; }
+.gx-trail .num { background: var(--surface-variant); font-weight: 800; }
+.gx-step { font-size: 0.8rem; color: var(--ink-2); font-family: var(--font-body); }
+.gx-s6 tr:nth-child(2n) td { border-bottom: 2px solid var(--ink); }
+.gx-s6 td:nth-child(3n) { border-right: 2px solid var(--ink); }
+.gx-s6 td.mark { background: var(--teal-container); font-weight: 800; }
+.gx-line { display: inline-flex; gap: 3px; vertical-align: middle; }
+.gx-line span {
+  display: grid; place-items: center; width: 1.8em; height: 1.8em; border: 1px solid var(--outline); border-radius: 6px;
+  background: var(--surface); font-size: 1.05rem;
+}

@@ -1,5 +1,5 @@
 /** Page shell shared by every page: <head> with SEO tags, header, footer. */
-import { SITE_URL, SITE_NAME, APP_NAME, playUrl, PLAY_DEV_URL, TAGLINE, DISCLAIMER, PLAY_LOGO } from '../assets/js/lib/site.js';
+import { SITE_URL, SITE_NAME, APP_NAME, playUrl, PLAY_DEV_URL, TAGLINE, DISCLAIMER } from '../assets/js/lib/site.js';
 import { ALL_GAMES } from '../assets/js/engine/models.js';
 
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -12,10 +12,6 @@ export const icon = (name, cls = '') =>
 export const playBadge = (placement) =>
   `<a class="play-badge" href="${esc(playUrl(placement))}" rel="noopener" target="_blank" data-play="${placement}">` +
   `<img src="/assets/img/google-play-badge.webp" width="646" height="250" alt="Get it on Google Play" loading="lazy" decoding="async"></a>`;
-
-
-/** The Play triangle on a white disc, so it stays visible on coloured buttons. */
-export const PLAY_CHIP = `<span class="play-logo-chip">${PLAY_LOGO}</span>`;
 
 const NAV = [
   { href: '/', label: 'Home' },
@@ -83,14 +79,12 @@ function header(path) {
       <button class="icon-btn theme-toggle" type="button" aria-label="Switch to dark theme" data-theme-toggle>
         ${icon('dark_mode', 'i-light')}${icon('light_mode', 'i-dark')}
       </button>
-      <a class="btn btn-primary btn-sm header-cta" href="${esc(playUrl('header'))}" rel="noopener" target="_blank" data-play="header">${PLAY_CHIP}<span>Get the app</span></a>
       <button class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav" data-nav-toggle>${icon('menu')}</button>
     </div>
   </div>
   <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile">
     ${links('')}
     <a href="/contact/"${path === '/contact/' ? ' aria-current="page"' : ''}>Contact</a>
-    <a class="btn btn-primary btn-block" href="${esc(playUrl('mobile_menu'))}" rel="noopener" target="_blank" data-play="mobile_menu">${PLAY_CHIP}<span>Get BrainBuzz on Google Play</span></a>
   </nav>
 </header>`;
 }
@@ -120,6 +114,7 @@ function footer() {
           <li><a href="/about/">About</a></li>
           <li><a href="/contact/">Contact</a></li>
           <li><a href="/privacy/">Privacy Policy</a></li>
+          <li><a href="/terms/">Terms of Use</a></li>
         </ul>
       </div>
       <div>

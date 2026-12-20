@@ -58,7 +58,7 @@ export const GAMES = [
     slug: 'daily-challenge',
     title: 'Daily Challenge',
     tagline: 'Crack today’s hidden word in six guesses',
-    category: 'NUMBERS',
+    category: 'WORDS',
     color: '#0FB5A6',
     icon: 'calendar_month',
     hints: 2,
