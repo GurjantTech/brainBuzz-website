@@ -95,6 +95,7 @@ document.querySelectorAll('[data-best]').forEach((chip) => {
     chip.textContent = '';
     chip.append(icon(badge[0]), badge[1]);
     chip.setAttribute('aria-label', badge[2]);
+    chip.hidden = false;
   }
 });
 
@@ -134,18 +135,24 @@ if (dailyCards.length) {
       donePill.lastChild.textContent = done === 'won' ? `Solved today in ${guesses}/6` : 'Played today · X/6';
       donePill.hidden = false;
       part('[data-daily-today]').hidden = true;
-      part('[data-daily-next]').hidden = false;
       part('[data-daily-cta] span').textContent = 'View today’s result';
     }
   });
-  if (done) {
-    const tick = () => {
-      document.querySelectorAll('[data-countdown]').forEach((el) => { el.textContent = untilMidnight(); });
-      if (todayEpochDay() !== today) location.reload();
-    };
-    tick();
-    setInterval(tick, 1000);
-  }
+  // The page ships with "New word at midnight" so crawlers and no-JS visitors never see a placeholder;
+  // with JavaScript it becomes a live countdown to the viewer's local midnight.
+  const clocks = [...document.querySelectorAll('[data-countdown-line]')].map((el) => {
+    const clock = document.createElement('span');
+    clock.className = 'countdown';
+    el.textContent = 'New word in ';
+    el.append(clock);
+    return clock;
+  });
+  const tick = () => {
+    clocks.forEach((el) => { el.textContent = untilMidnight(); });
+    if (todayEpochDay() !== today) location.reload();
+  };
+  tick();
+  setInterval(tick, 1000);
 }
 
 // AdSense: request each manual unit once per page load, never again. Ads are optional; nothing waits on them,

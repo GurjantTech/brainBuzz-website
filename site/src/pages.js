@@ -1,12 +1,29 @@
 /** Every page on the site. The build renders each one through layout.js. */
 import { esc, icon, playBadge, adSlot, AD_SLOTS } from './layout.js';
-import { GAME_COPY } from './content.js';
+import { GAME_COPY, GAME_EXAMPLES, GAME_MORE } from './content.js';
 import { publishedGuides, formatDate, readingMinutes } from './guides.js';
 import { brainMascot, trophy, gameIcon, goldStar, sparkleSvg, featureIcon, lightBulb, numberBlock } from '../assets/js/lib/art.js';
-import { ALL_GAMES, LIBRARY, DAILY_PUZZLES, Category, SAMPLE_LEVELS, ruleText } from '../assets/js/engine/models.js';
+import { ALL_GAMES, GAMES, WEB_GAMES, LIBRARY, DAILY_PUZZLES, Category, SAMPLE_LEVELS, ruleText } from '../assets/js/engine/models.js';
 import {
-  SITE_URL, SITE_NAME, APP_NAME, PLAY_URL, PLAY_DEV_URL, APP_PRIVACY_URL, CONTACT_EMAIL, playUrl, DISCLAIMER, PLAY_LOGO,
+  SITE_URL, SITE_NAME, APP_NAME, PLAY_URL, PLAY_DEV_URL, APP_PRIVACY_URL, CONTACT_EMAIL, playUrl, DISCLAIMER, PLAY_LOGO, AUTHOR,
 } from '../assets/js/lib/site.js';
+
+/**
+ * Game counts, worked out from the catalogue so every page states the same numbers:
+ * 10 brain games (7 timed games from the app + 3 website-only), 6 daily puzzles and the Daily Challenge.
+ */
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const words = (n) => NUMBER_WORDS[n] || String(n);
+const capitalize = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const COUNTS = {
+  timed: GAMES.filter((g) => g.type !== 'DAILY').length,
+  webOnly: WEB_GAMES.length,
+  library: LIBRARY.length,
+  puzzles: DAILY_PUZZLES.length,
+  total: LIBRARY.length + DAILY_PUZZLES.length + 1,
+};
+/** "17 free games: 10 brain games, 6 daily puzzles and the Daily Challenge" */
+export const GAME_SUMMARY = `${COUNTS.library} brain games, ${COUNTS.puzzles} daily puzzles and the Daily Challenge`;
 
 const CATEGORY_ICON = { MEMORY: 'psychology', LOGIC: 'extension', NUMBERS: 'calculate', VISUAL: 'visibility', WORDS: 'abc' };
 
@@ -16,7 +33,7 @@ export function gameCard(g, headingTag = 'h3') {
   return `<a class="game-card reveal" href="/play/${g.slug}/" style="--c:${g.color}" data-category="${g.category}" data-game-card="${g.type}">
   <span class="top">${gameArt(g)}<${headingTag}>${g.title}</${headingTag}>${icon('chevron_right', 'chev')}</span>
   <p>${esc(g.tagline)}</p>
-  <span class="foot"><span class="cat-chip">${icon(CATEGORY_ICON[g.category])}${Category[g.category]}</span><span class="best-chip" data-best="${g.type}">New</span></span>
+  <span class="foot"><span class="cat-chip">${icon(CATEGORY_ICON[g.category])}${Category[g.category]}</span><span class="best-chip" data-best="${g.type}" hidden></span></span>
 </a>`;
 }
 
@@ -73,7 +90,7 @@ function homeCard(g) {
   return `<a class="home-card reveal" href="/play/${g.slug}/" style="--c:${g.color};--cat:${CATEGORY_COLOR[g.category]}" data-game-card="${g.type}">
   <span class="home-card-top">${gameIcon(g.type, 'home-card-icon')}${icon('chevron_right', 'chev')}</span>
   <span class="home-card-text"><h3>${g.title}</h3><p>${esc(g.tagline)}</p></span>
-  <span class="foot"><span class="cat-chip">${icon(CATEGORY_ICON[g.category])}${Category[g.category]}</span><span class="best-chip" data-best="${g.type}">New</span></span>
+  <span class="foot"><span class="cat-chip">${icon(CATEGORY_ICON[g.category])}${Category[g.category]}</span><span class="best-chip" data-best="${g.type}" hidden></span></span>
 </a>`;
 }
 
@@ -91,7 +108,7 @@ function homeDaily() {
     <li data-daily-done hidden>${icon('check_circle')}<span></span></li>
     <li data-daily-today>${icon('calendar_month')}<span data-daily-date>Today</span></li>
     <li>${icon('lightbulb')}<span>2 free hints a day</span></li>
-    <li data-daily-next hidden>${icon('refresh')}<span>Next word in <span class="countdown" data-countdown>--:--:--</span></span></li>
+    <li data-daily-next>${icon('refresh')}<span data-countdown-line>New word at midnight, your local time</span></li>
   </ul>
   <a class="hub-daily-cta" href="/play/daily-challenge/" data-daily-cta>${icon('play_arrow')}<span>Play today’s challenge</span>${icon('arrow_forward', 'arrow')}</a>
 </div>`;
@@ -108,7 +125,7 @@ function hubDaily() {
       <span class="hub-pill done" data-daily-done hidden>${icon('check_circle')}<span></span></span>
       <span class="hub-pill" data-daily-today>${icon('calendar_month')}<span data-daily-date>Today</span></span>
       <span class="hub-pill">${icon('lightbulb')}2 free hints a day</span>
-      <span class="hub-pill" data-daily-next hidden>${icon('schedule')}<span>New word in <span class="countdown" data-countdown>--:--:--</span></span></span>
+      <span class="hub-pill" data-daily-next>${icon('schedule')}<span data-countdown-line>New word at midnight, your time</span></span>
     </div>
   </div>
   ${goldStar({ id: 'hdS1', cls: 'hub-daily-star s1' })}${goldStar({ id: 'hdS2', cls: 'hub-daily-star s2' })}
@@ -118,8 +135,8 @@ function hubDaily() {
 
 function homePage(guides = []) {
   const strip = [
-    ['trophy', 'Build Your Streak', 'Play daily and keep it going'],
-    ['chart', 'Earn Stars and Levels', 'Get better with every game'],
+    ['trophy', 'Daily Streaks', 'Word Detective counts your winning days'],
+    ['chart', '100 Levels', 'Up to three stars on each one'],
     ['target', 'Beat Your Best', 'Improve your scores over time'],
     ['crown', 'Have Fun Daily', 'Quick, engaging brain breaks'],
   ];
@@ -127,10 +144,10 @@ function homePage(guides = []) {
 <section class="home-hero">
   <div class="wrap-wide home-hero-grid">
     <div class="home-hero-copy">
-      <span class="eyebrow"><span class="dot">${icon('bolt')}</span>17 free brain games · No sign-up</span>
-      <h1><span class="home-h1-a">Train Your Brain.<svg class="home-burst" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><g stroke="#ffb000" stroke-width="4.5" stroke-linecap="round"><line x1="8" y1="6" x2="14" y2="16"/><line x1="18" y1="18" x2="30" y2="12"/><line x1="18" y1="28" x2="32" y2="28"/></g></svg></span>
+      <span class="eyebrow"><span class="dot">${icon('bolt')}</span>${COUNTS.total} free games · No sign-up</span>
+      <h1><span class="home-h1-a">Test Your Brain.<svg class="home-burst" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><g stroke="#ffb000" stroke-width="4.5" stroke-linecap="round"><line x1="8" y1="6" x2="14" y2="16"/><line x1="18" y1="18" x2="30" y2="12"/><line x1="18" y1="28" x2="32" y2="28"/></g></svg></span>
         <span class="home-h1-b">Play Every Day.</span></h1>
-      <p class="home-lead">Quick brain games, memory challenges, logic puzzles and maths games, free to play, right in your browser. Pick a game, choose your level and try to beat your best.</p>
+      <p class="home-lead">${COUNTS.total} quick brain games and puzzles: memory, logic, maths, words and visual challenges, free to play right in your browser. Pick a game, choose your level and try to beat your best.</p>
       <div class="home-actions">
         <a class="home-btn primary" href="/play/">${icon('play_arrow')}<span>Play Games Now</span>${icon('arrow_forward', 'arrow')}</a>
         <a class="home-btn light" href="/play/daily-challenge/">${icon('calendar_month')}<span>Today’s Daily Challenge</span></a>
@@ -163,7 +180,7 @@ function homePage(guides = []) {
 
 <section class="home-games" id="games"><div class="wrap-wide">
   <div class="section-head reveal"><p class="kicker">Play in your browser</p><h2>Pick your brain game</h2>
-    <p>Ten games across memory, logic, numbers, visual skills and words: quick timed rounds with 100 levels each, plus 2048, Sudoku and a daily word puzzle.</p></div>
+    <p>${capitalize(words(COUNTS.library))} games across memory, logic, numbers, visual skills and words: ${words(COUNTS.timed)} quick timed games and Sudoku Daily, each with 100 levels, plus 2048 Merge Challenge and Word Detective.</p></div>
   <div class="home-grid-wrap"><div class="home-grid">${LIBRARY.map(homeCard).join('')}</div></div>
   <ul class="home-strip reveal">
     ${strip.map(([ic, title, sub]) => `<li>${featureIcon(ic)}<span><strong>${title}</strong><span>${sub}</span></span></li>`).join('')}
@@ -171,11 +188,11 @@ function homePage(guides = []) {
 </div></section>
 
 <section class="section-tight"><div class="wrap">
-  <div class="section-head reveal"><p class="kicker">How it works</p><h2>Three steps to a sharper mind</h2></div>
+  <div class="section-head reveal"><p class="kicker">How it works</p><h2>Three steps to start playing</h2></div>
   <div class="steps">
-    <div class="card step reveal"><h3>Pick a game</h3><p>Memory, logic, numbers, visual or words. Each game takes just a few minutes.</p></div>
+    <div class="card step reveal"><h3>Pick a game</h3><p>Memory, logic, numbers, visual or words. Every game explains its rules before you start, and most rounds take just a few minutes.</p></div>
     <div class="card step reveal"><h3>Climb the levels</h3><p>Start at level 1 and unlock the next level each time you pass. Higher levels change the rules too, with longer patterns, hidden clues and trickier differences.</p></div>
-    <div class="card step reveal"><h3>Beat your best</h3><p>Faster answers and combos score more. Your stars and best score for each level are saved in this browser.</p></div>
+    <div class="card step reveal"><h3>Beat your best</h3><p>Faster answers and combos score more. Your stars and best score for each level are saved in this browser, and each game page has tips and a worked example.</p></div>
   </div>
 </div></section>
 
@@ -206,7 +223,7 @@ ${ctaBand('home_cta')}`;
     fullTitle: true,
     bodyClass: 'home',
     title: 'BrainBuzz: Free Daily Brain Games, Memory & Logic Puzzles',
-    ogTitle: 'BrainBuzz: Train Your Brain. Play Every Day.',
+    ogTitle: 'BrainBuzz: Test Your Brain. Play Every Day.',
     description: 'Play free brain games in your browser: memory, logic, maths, word and visual puzzles, plus a new Daily Challenge every day. Get BrainBuzz on Android.',
     body,
     jsonLd: [siteLd, appLd, faqLd],
@@ -221,16 +238,16 @@ function hubCard(g) {
   return `<a class="hub-card reveal" href="/play/${g.slug}/" style="--c:${g.color};--cat:${CATEGORY_COLOR[g.category]}" data-category="${g.category}" data-game-card="${g.type}">
   <span class="hub-card-main">${gameIcon(g.type, 'hub-icon')}
     <span class="hub-card-text"><span class="hub-card-title"><h3>${g.title}</h3>${icon('chevron_right', 'chev')}</span><p>${esc(g.tagline)}.</p></span></span>
-  <span class="foot"><span class="cat-chip">${icon(CATEGORY_ICON[g.category])}${Category[g.category]}</span><span class="best-chip" data-best="${g.type}">New</span></span>
+  <span class="foot"><span class="cat-chip">${icon(CATEGORY_ICON[g.category])}${Category[g.category]}</span><span class="best-chip" data-best="${g.type}" hidden></span></span>
 </a>`;
 }
 
 function playHub() {
   const filters = [['', 'All games', 'apps'], ...Object.keys(Category).map((k) => [k, Category[k], CATEGORY_ICON[k]])];
   const features = [
-    ['bolt', 'amber', '10 fun games', 'Boost your brain'],
+    ['bolt', 'amber', `${COUNTS.total} free games`, `${COUNTS.library} games, ${COUNTS.puzzles} daily puzzles`],
     ['emoji_events', 'violet', 'Daily challenge', 'A new word every day'],
-    ['bar_chart', 'violet', 'Track progress', 'See your improvement'],
+    ['bar_chart', 'violet', 'Best scores saved', 'Stars and times in this browser'],
   ];
   const body = `
 <div class="hub">
@@ -238,7 +255,7 @@ function playHub() {
   <div class="hub-hero-text">
     ${breadcrumbs([['Home', '/'], ['Play Games']])}
     <h1>Play free <span class="hub-grad">brain games</span></h1>
-    <p class="hub-lead">Train your memory, logic, maths and more with fun games.</p>
+    <p class="hub-lead">${COUNTS.total} free games: ${GAME_SUMMARY}. Memory, logic, maths, words and more, with no sign-up.</p>
     <ul class="hub-features">
       ${features.map(([ic, tone, title, sub]) => `<li><span class="hub-feature-icon ${tone}">${icon(ic)}</span><span><strong>${title}</strong><span>${sub}</span></span></li>`).join('')}
     </ul>
@@ -269,13 +286,12 @@ function playHub() {
   </div></div>
   <p class="hub-note">${icon('help')}Best scores are saved only in this browser. They don’t transfer to the Android app, and clearing this site’s data removes them.</p>
 </div></section>
-</div>
-${ctaBand('play_hub_cta')}`;
+</div>`;
   return {
     path: '/play/',
     file: 'play/index.html',
     title: 'Play Free Brain Games Online: Memory, Logic & Maths',
-    description: 'Free brain games, a Daily Challenge and six daily puzzles, from Memory Matrix and Logic Path to Crowns, Sun & Moon and Word Ladder. No sign-up.',
+    description: `${COUNTS.total} free games: ${GAME_SUMMARY}, from Memory Matrix and Logic Path to Crowns and Word Ladder. No sign-up.`,
     body,
     jsonLd: [
       breadcrumbLd([['Home', '/'], ['Play Games', '/play/']]),
@@ -291,6 +307,7 @@ ${ctaBand('play_hub_cta')}`;
 
 function gamePage(g, guides = []) {
   const copy = GAME_COPY[g.type];
+  const more = GAME_MORE[g.type];
   const others = (g.puzzle ? DAILY_PUZZLES : LIBRARY).filter((o) => o.type !== g.type).slice(0, 3);
   const ruleList = g.type === 'DAILY' || g.levels === false;
   const levels = ruleList
@@ -305,7 +322,7 @@ function gamePage(g, guides = []) {
 <section><div class="wrap game-layout">
   <section class="stage" id="game" data-game="${g.type}" style="--c:${g.color}" aria-label="${g.title} game" tabindex="-1">
     <div class="stage-loading"><div class="spinner" aria-hidden="true"></div><p>Loading ${g.title}…</p>
-      <noscript><p><strong>${g.title} needs JavaScript.</strong> Turn it on in your browser to play, or get the BrainBuzz app on Google Play.</p></noscript></div>
+      <noscript><p><strong>${g.title} needs JavaScript.</strong> Turn it on in your browser to play. The rules, a worked example and tips are below.</p></noscript></div>
   </section>
   <aside class="side-stack" aria-label="About this game">
     <div class="card"><h2>How to play</h2><ol>${g.howToPlay.map((s) => `<li>${s}</li>`).join('')}</ol></div>
@@ -319,16 +336,21 @@ function gamePage(g, guides = []) {
     ${copy.intro.map((p) => `<p>${p}</p>`).join('')}
     <h2>${ruleList ? 'The rules' : 'Levels 1 to 100'}</h2>
     ${levels}
-    <h2>Tips</h2>
+    <h2 id="example">Worked example</h2>
+    ${GAME_EXAMPLES[g.type]}
+    <h2 id="tips">Tips</h2>
     <ul>${copy.tips.map((t) => `<li>${t}</li>`).join('')}</ul>
+    <h2 id="mistakes">Common mistakes</h2>
+    <ul>${more.mistakes.map((t) => `<li>${t}</li>`).join('')}</ul>
+    <h2 id="questions">Questions about ${g.title}</h2>
+    ${more.faq.map(([q, ans]) => `<h3>${q}</h3><p>${ans}</p>`).join('')}
   </div>
 </div></section>
 ${adSlot(AD_SLOTS.game)}
 <section class="section-tight"><div class="wrap">
   <div class="section-head reveal" style="margin-bottom:24px"><h2>More brain games</h2></div>
   <div class="game-grid">${others.map((o) => gameCard(o)).join('')}</div>
-</div></section>
-${ctaBand(`game_cta_${g.slug}`)}`;
+</div></section>`;
   return {
     path: `/play/${g.slug}/`,
     file: `play/${g.slug}/index.html`,
@@ -359,8 +381,8 @@ ${ctaBand(`game_cta_${g.slug}`)}`;
 
 function aboutPage() {
   const rows = [
-    ['7 brain games and the Daily Challenge', 'yes', 'yes'],
-    ['6 daily puzzles (Crowns, Sun & Moon, Number Trail, Sudoku 6×6, Clue Link, Word Ladder)', 'yes', 'yes'],
+    [`${COUNTS.timed} timed brain games and the Daily Challenge`, 'yes', 'yes'],
+    [`${COUNTS.puzzles} daily puzzles (Crowns, Sun & Moon, Number Trail, Sudoku 6×6, Clue Link, Word Ladder)`, 'yes', 'yes'],
     ['2048 Merge Challenge, Word Detective and Sudoku Daily', 'yes', 'no'],
     ['Difficulty', '100 levels per game, unlocked as you pass', 'Easy, Medium and Hard; Medium and Hard after a short optional video'],
     ['Hints', 'Free', 'Some free; more with optional videos'],
@@ -376,13 +398,13 @@ function aboutPage() {
 <section class="page-hero"><div class="wrap">
   ${breadcrumbs([['Home', '/'], ['About']])}
   <h1>About BrainBuzz</h1>
-  <p class="lead">BrainBuzz: Daily Challenge is a colourful collection of quick brain games for Android. This website brings the same games to your browser, plus three puzzles of its own.</p>
+  <p class="lead">BrainBuzz: Daily Challenge is a colourful collection of quick brain games for Android. This website has ${COUNTS.total} of them free in your browser: the app’s ${words(COUNTS.timed)} timed games, its Daily Challenge and its ${words(COUNTS.puzzles)} daily puzzles, plus ${words(COUNTS.webOnly)} games you’ll only find here.</p>
 </div></section>
 <section class="section-tight" style="padding-top:0"><div class="wrap prose">
   <h2>Think today. Better tomorrow.</h2>
   <p>BrainBuzz is built around short, satisfying puzzles you can finish in a few minutes: a memory test on the bus, a logic puzzle with your coffee, a maths sprint before work. On this website the seven timed games and Sudoku each have 100 levels that start gentle and get harder, and higher levels change the rules, not just the speed.</p>
   <p>The Daily Challenge gives everyone the same hidden word each day, so you can compare results with friends whether they play in the app or here on the web.</p>
-  <h2>The games</h2>
+  <h2>The ${COUNTS.total} games</h2>
   <ul>${ALL_GAMES.map((g) => `<li><a href="/play/${g.slug}/"><strong>${g.title}</strong></a> (${Category[g.category]}): ${esc(g.tagline)}.</li>`).join('')}</ul>
   <h2>Designed to be fair and friendly</h2>
   <ul>
@@ -392,7 +414,7 @@ function aboutPage() {
     <li><strong>No accounts.</strong> Your scores stay in your browser. The website is supported by ads from Google; the <a href="/privacy/">Privacy Policy</a> explains how they use cookies.</li>
   </ul>
   <h2>Website and Android app</h2>
-  <p>The seven timed games and the Daily Challenge use the same rules, levels and scoring as the app. 2048 Merge Challenge, Word Detective and Sudoku Daily are only on the website. The app adds everything that tracks your progress over time.</p>
+  <p>The ${words(COUNTS.timed)} timed games, the Daily Challenge and the ${words(COUNTS.puzzles)} daily puzzles use the same rules and scoring as the app, and each day’s puzzles are the same in both. The app uses Easy, Medium and Hard where the website has 100 levels. 2048 Merge Challenge, Word Detective and Sudoku Daily are only on the website. The app adds everything that tracks your progress over time.</p>
 </div>
 <div class="wrap" style="margin-top:8px">
   <div class="card" style="max-width:760px;overflow-x:auto">
@@ -405,8 +427,8 @@ function aboutPage() {
 </div>
 <div class="wrap prose" style="margin-top:28px">
   <p>Website scores and app progress are separate: nothing you do here is sent to the app, and nothing from the app appears here.</p>
-  <h2>Who makes BrainBuzz</h2>
-  <p>BrainBuzz is made by an independent developer. You can find our other apps on <a href="${PLAY_DEV_URL}" rel="noopener" target="_blank">our Google Play developer page</a>, and reach us any time through the <a href="/contact/">contact page</a>.</p>
+  <h2 id="who">Who makes BrainBuzz</h2>
+  <p>BrainBuzz is made by ${AUTHOR.name ? `${esc(AUTHOR.name)}, an independent developer` : 'an independent developer'}${AUTHOR.bio ? `. ${esc(AUTHOR.bio)}` : ''}. The same person designs the games, writes the rules and scoring for both the app and this website, and writes the strategy guides, testing their advice on the games’ own code. You can find our other apps on <a href="${PLAY_DEV_URL}" rel="noopener" target="_blank">our Google Play developer page</a>, and reach us any time through the <a href="/contact/">contact page</a>.</p>
   <h2>A note on brain training</h2>
   <p>${DISCLAIMER}</p>
 </div></section>
@@ -428,7 +450,7 @@ function privacyPage() {
   ${breadcrumbs([['Home', '/'], ['Privacy Policy']])}
   <h1>Privacy Policy</h1>
   <p class="lead">The short version: we don’t ask for your personal information, and your game scores stay in your browser. This website may show ads from Google AdSense, and uses Google Analytics for Firebase to count visits, so Google may collect information to serve and measure ads and to give us usage statistics, as explained below.</p>
-  <p class="muted">Last updated: 16 November 2026</p>
+  <p class="muted">Last updated: 18 December 2026</p>
 </div></section>
 <section class="section-tight" style="padding-top:0"><div class="wrap prose">
   <p>This policy covers the website at <strong>brainbuzzgame.com</strong>. The BrainBuzz Android app has its own privacy policy, which you can read on <a href="${APP_PRIVACY_URL}" rel="noopener" target="_blank">the BrainBuzz app privacy policy page</a>. It is also linked from the app’s Google Play listing.</p>
@@ -444,7 +466,7 @@ function privacyPage() {
   <p>To make the games nicer to use, the website saves a few things in your browser’s <em>local storage</em>. They stay on your device, are never sent to us, and you can delete them at any time by clearing this site’s data in your browser settings.</p>
   <ul>
     <li><code>bb-theme</code>: whether you chose the light or dark theme.</li>
-    <li><code>bb-progress-v1</code>: your best score for each game and level, the level you last picked, which levels you’ve unlocked and the stars you earned, and your Daily Challenge results for recent days.</li>
+    <li><code>bb-progress-v1</code>: your game progress. That’s your best score for each game and level, the level you last picked, which levels you’ve unlocked and the stars you earned; your Word Detective and Daily Challenge guesses, statistics and streak; your current 2048 board and best score; your Sudoku Daily progress and best times; and your daily-puzzle times and results for recent days.</li>
   </ul>
   <p>This data doesn’t sync with the BrainBuzz Android app or with other browsers and devices, and it isn’t shared with advertisers.</p>
 
@@ -489,7 +511,7 @@ function privacyPage() {
   <p>BrainBuzz is a general-audience website. Its games are suitable for all ages, but the site isn’t directed at children under 13, and we don’t knowingly collect personal information from children. If you believe a child has provided personal information through this website, please contact us.</p>
 
   <h2>Changes</h2>
-  <p>If this policy changes we’ll update this page and the date at the top.</p>
+  <p>If this policy changes we’ll update this page and the date at the top. Our <a href="/terms/">Terms of Use</a> cover the rest of how the website may be used.</p>
 
   <h2>Contact</h2>
   <p>Questions about privacy? Email <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
@@ -552,6 +574,69 @@ function contactPage() {
   };
 }
 
+function termsPage() {
+  const body = `
+<section class="page-hero"><div class="wrap">
+  ${breadcrumbs([['Home', '/'], ['Terms of Use']])}
+  <h1>Terms of Use</h1>
+  <p class="lead">The short version: the games on this website are free to play for your own enjoyment. Please play fairly, don’t interfere with the site or its ads, and remember that the games are puzzles, not a medical or scientific tool.</p>
+  <p class="muted">Last updated: 18 December 2026</p>
+</div></section>
+<section class="section-tight" style="padding-top:0"><div class="wrap prose">
+  <p>These terms apply to the website at <strong>brainbuzzgame.com</strong> (“the website”), run by the independent developer of the BrainBuzz: Daily Challenge app (“we”, “us”). By using the website you agree to them. If you don’t agree, please don’t use the website.</p>
+
+  <h2>Using the website</h2>
+  <ul>
+    <li>The ${COUNTS.total} games on this website are free to play in your browser, with no account or sign-up.</li>
+    <li>You may use the website for your own personal, non-commercial enjoyment. You may share links to any page, and share your game results using the share buttons.</li>
+    <li>Please don’t copy the website, its games or its guides to publish them elsewhere, and don’t use automated tools to load large numbers of pages or to play the games.</li>
+    <li>Don’t try to disrupt the website, get around its security, or interfere with how it works for other people.</li>
+  </ul>
+
+  <h2>Advertising</h2>
+  <p>The website shows ads from Google AdSense to help keep the games free. Ads are clearly labelled “Advertisement” and are placed outside the game boards. Please don’t click ads unless you’re genuinely interested in them, and don’t ask or encourage anyone else to click them. Artificial clicks or views break Google’s rules and can stop ads, and so the free games, from being available. How Google uses cookies for ads is explained in our <a href="/privacy/">Privacy Policy</a>.</p>
+
+  <h2>Your progress</h2>
+  <p>Best scores, stars, times and daily results are saved only in your browser’s local storage, on your device. We can’t see them, back them up or restore them. They are lost if you clear this site’s data, use a private window or switch browser or device, and they don’t sync with the Android app.</p>
+
+  <h2>About the games</h2>
+  <ul>
+    <li>${DISCLAIMER} Getting better at a game mostly means getting better at that game.</li>
+    <li>We work hard to make every puzzle fair and the rules and guides accurate, but mistakes can happen. If you find one, please <a href="/contact/">tell us</a>.</li>
+    <li>We may change, add or remove games, levels, daily puzzles and guides at any time.</li>
+  </ul>
+
+  <h2>Content and credits</h2>
+  <p>The website’s games, puzzles, text, guides, artwork and design are owned by us, except for the material below, which is used under its own licence:</p>
+  <ul>
+    <li>The Fredoka and Caveat fonts, under the SIL Open Font License (see the <a href="/assets/fonts/OFL.txt">licence and copyright notices</a>).</li>
+    <li>The list of words accepted as guesses in Word Detective and the Daily Challenge, from SCOWL, © 2000–2011 Kevin Atkinson, used under its permissive licence. The answer words were written for BrainBuzz.</li>
+    <li>Google Play and the Google Play logo are trademarks of Google LLC.</li>
+  </ul>
+
+  <h2>The Android app and other websites</h2>
+  <p>The BrainBuzz Android app is a separate product, downloaded from Google Play under Google Play’s terms and its own <a href="${APP_PRIVACY_URL}" rel="noopener" target="_blank">privacy policy</a>. Links to Google Play, Google’s policy pages and other websites are provided for convenience; we aren’t responsible for their content.</p>
+
+  <h2>No warranty</h2>
+  <p>The website is provided free and “as is”. We don’t promise that it will always be available, uninterrupted or free of errors. As far as the law allows, we aren’t liable for any loss arising from your use of the website, such as lost game progress. Nothing in these terms limits any rights you have under the law where you live that can’t be excluded.</p>
+
+  <h2>Changes</h2>
+  <p>We may update these terms. If we do, we’ll change the date at the top of this page. Using the website after a change means you accept the updated terms.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about these terms? Email <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a> or see the <a href="/contact/">contact page</a>.</p>
+</div></section>`;
+  return {
+    path: '/terms/',
+    file: 'terms/index.html',
+    title: 'Terms of Use',
+    description: 'The terms for using brainbuzzgame.com: free games for personal use, fair play with ads, progress saved only in your browser, and content credits.',
+    body,
+    jsonLd: [breadcrumbLd([['Home', '/'], ['Terms of Use', '/terms/']])],
+    priority: '0.3',
+  };
+}
+
 function notFoundPage() {
   const body = `
 <section class="notfound"><div class="wrap">
@@ -592,7 +677,7 @@ function guidesIndex(guides) {
 <section class="page-hero"><div class="wrap">
   ${breadcrumbs([['Home', '/'], ['Guides']])}
   <h1>Brain game guides</h1>
-  <p class="lead">Strategy guides for every BrainBuzz game, written by the people who built them. Where we can, we test our advice with the games’ own engines, so the numbers in these guides come from real puzzles.</p>
+  <p class="lead">Strategy guides for every BrainBuzz game, written by the people who built them. Where we can, we test our advice with the games’ own engines, so the boards, numbers and worked examples in these guides come from real puzzles.</p>
 </div></section>
 <section class="section-tight" style="padding-top:0"><div class="wrap">
   <div class="guide-grid">${guides.map((gd) => guideCard(gd, 'h2')).join('')}</div>
@@ -601,8 +686,8 @@ function guidesIndex(guides) {
   return {
     path: '/guides/',
     file: 'guides/index.html',
-    title: 'Brain Game Guides: Strategy for Sudoku, 2048 & More',
-    description: 'Strategy guides for Word Detective, Sudoku, 2048, number sequences, mental maths and memory games, tested with the games’ own engines.',
+    title: 'Brain Game Guides: Strategy for Every BrainBuzz Game',
+    description: 'Strategy guides with worked examples for every BrainBuzz game, from Crowns, Sun & Moon and Sudoku to 2048, Word Detective and memory games.',
     body,
     lastmod: guides.length ? guides.map((gd) => gd.updated || gd.published).sort().pop() : undefined,
     jsonLd: [
@@ -625,10 +710,10 @@ function guidePage(gd, guides) {
 <section class="page-hero" style="padding-bottom:12px"><div class="wrap">
   ${breadcrumbs([['Home', '/'], ['Guides', '/guides/'], [g.title]])}
   <h1 class="guide-title">${esc(gd.title)}</h1>
-  <p class="guide-byline">By the BrainBuzz team · <time datetime="${gd.published}">${formatDate(gd.published)}</time>${updated} · ${readingMinutes(gd.body)} min read</p>
+  <p class="guide-byline">By ${AUTHOR.name ? `<a href="/about/#who">${esc(AUTHOR.name)}</a>` : 'the BrainBuzz team'} · <time datetime="${gd.published}">${formatDate(gd.published)}</time>${updated} · ${readingMinutes(gd.body)} min read</p>
 </div></section>
 <section class="section-tight" style="padding-top:0"><div class="wrap">
-  <article class="prose guide-body">${gd.body}
+  <article class="prose guide-body">${gd.shot ? `<figure class="gx-shot"><img src="${gd.shot.src}" width="${gd.shot.width}" height="${gd.shot.height}" alt="${esc(gd.shot.alt)}" loading="lazy" decoding="async"><figcaption>${gd.shot.caption}</figcaption></figure>` : ''}${gd.body}
     <div class="guide-play" style="--c:${g.color}">${gameArt(g)}<div><strong>Try it now</strong><span>Play ${g.title} free in your browser, no sign-up needed.</span></div>
       <a class="btn btn-primary" href="/play/${g.slug}/">${icon('play_arrow')}<span>Play ${g.title}</span></a></div>
   </article>
@@ -655,10 +740,10 @@ ${others.length ? `<section class="section-tight"><div class="wrap">
         description: gd.description,
         datePublished: gd.published,
         dateModified: gd.updated || gd.published,
-        author: { '@type': 'Organization', name: SITE_NAME, url: `${SITE_URL}/about/` },
+        author: AUTHOR.name ? { '@type': 'Person', name: AUTHOR.name, url: `${SITE_URL}/about/#who` } : { '@type': 'Organization', name: SITE_NAME, url: `${SITE_URL}/about/` },
         publisher: { '@type': 'Organization', name: SITE_NAME, logo: { '@type': 'ImageObject', url: `${SITE_URL}/assets/img/icon-512.png` } },
         mainEntityOfPage: `${SITE_URL}/guides/${gd.slug}/`,
-        image: `${SITE_URL}/assets/img/og-image.jpg`,
+        image: SITE_URL + (gd.shot ? gd.shot.src : '/assets/img/og-image.jpg'),
       },
     ],
     priority: '0.7',
@@ -669,7 +754,7 @@ ${others.length ? `<section class="section-tight"><div class="wrap">
 export function allPages(date = new Date().toISOString().slice(0, 10)) {
   const guides = publishedGuides(date);
   return [
-    homePage(guides), playHub(), ...ALL_GAMES.map((g) => gamePage(g, guides)), aboutPage(), privacyPage(), contactPage(), notFoundPage(),
+    homePage(guides), playHub(), ...ALL_GAMES.map((g) => gamePage(g, guides)), aboutPage(), privacyPage(), termsPage(), contactPage(), notFoundPage(),
     ...(guides.length ? [guidesIndex(guides), ...guides.map((gd) => guidePage(gd, guides))] : []),
   ];
 }

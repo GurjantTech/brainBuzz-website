@@ -8,7 +8,7 @@
  */
 
 /** A row of Word Detective tiles. `pattern` uses G (right place), Y (in the word) and . (not in the word). */
-function tiles(word, pattern) {
+export function tiles(word, pattern) {
   const names = { G: 'right place', Y: 'in the word, wrong place', '.': 'not in the word' };
   const cls = { G: 'g', Y: 'y', '.': 'x' };
   const label = [...word].map((c, i) => `${c} ${names[pattern[i]]}`).join(', ');
@@ -37,6 +37,61 @@ function table(head, rows, caption = '') {
 }
 
 const tip = (text) => `<p class="gx-tip"><strong>Tip:</strong> ${text}</p>`;
+
+/** A figure around a square grid. `cell(i)` returns [content, class, label] for cell i (row by row). */
+function gridFigure(n, cell, caption, cls = '') {
+  let rows = '';
+  for (let r = 0; r < n; r++) {
+    let cells = '';
+    for (let c = 0; c < n; c++) {
+      const [content, klass, label] = cell(r * n + c, r, c);
+      cells += `<td${klass ? ` class="${klass}"` : ''}${label ? ` aria-label="Row ${r + 1}, column ${c + 1}: ${label}"` : ''}>${content}</td>`;
+    }
+    rows += `<tr>${cells}</tr>`;
+  }
+  return `<figure class="gx-figure"><table class="gx-grid${cls ? ` ${cls}` : ''}" aria-label="${caption.replace(/<[^>]+>/g, '')}">${rows}</table><figcaption>${caption}</figcaption></figure>`;
+}
+
+/** Crowns board: `regions` row by row (0–7), region names for labels, `crowns` a set of cell indexes. */
+const CROWN_REGIONS = ['Blue', 'Green', 'Orange', 'Pink', 'Yellow', 'Red', 'Teal', 'Grey'];
+function crownsGrid(n, regions, crowns, caption) {
+  return gridFigure(n, (i, r, c) => {
+    const name = CROWN_REGIONS[regions[i]];
+    const crown = crowns.has(i);
+    // Thick borders where the region changes, as on the game board.
+    const edges = `${c < n - 1 && regions[i + 1] !== regions[i] ? ' er' : ''}${r < n - 1 && regions[i + n] !== regions[i] ? ' eb' : ''}`;
+    return [`${crown ? '<span class="gx-crown">♛</span>' : ''}<small>${name[0]}</small>`, `rg${regions[i]}${edges}`, `${name} region${crown ? ', crown' : ''}`];
+  }, caption, 'gx-crowns');
+}
+
+/** Sun & Moon grid from row strings of S (sun), M (moon) and . (empty). */
+function sunMoonGrid(rows, caption) {
+  const cells = rows.join('');
+  return gridFigure(rows.length, (i) => {
+    const v = cells[i];
+    return [{ S: '☀', M: '☾', '.': '' }[v], { S: 'sun', M: 'moon', '.': '' }[v], { S: 'sun', M: 'moon', '.': 'empty' }[v]];
+  }, caption, 'gx-sm');
+}
+
+/** Number Trail board: `numbers` maps cell → clue number; `steps` (optional) gives each cell's place on the path. */
+function trailGrid(n, numbers, caption, steps = null) {
+  return gridFigure(n, (i) => {
+    const num = numbers.get(i);
+    const step = steps ? steps.indexOf(i) + 1 : 0;
+    if (num) return [`<strong>${num}</strong>`, 'num', `number ${num}${step ? `, step ${step}` : ''}`];
+    return [step ? `<span class="gx-step">${step}</span>` : '', '', step ? `step ${step}` : 'empty'];
+  }, caption, 'gx-trail');
+}
+
+/** 6×6 Sudoku from a 36-digit string (0 = empty); `marks` maps "r1c3" to a digit to show highlighted. */
+function sudokuSixGrid(puzzle, marks, caption) {
+  return gridFigure(6, (i, r, c) => {
+    const mark = marks[`r${r + 1}c${c + 1}`];
+    if (mark) return [String(mark), 'mark', `${mark}, just placed`];
+    const v = Number(puzzle[i]);
+    return [v ? String(v) : '', '', v ? String(v) : 'empty'];
+  }, caption, 'gx-s6');
+}
 
 /** The Level 1 puzzle of Sudoku Daily (S.generate(1, S.levelSeed(1))), kept as text so the walkthrough never drifts. */
 const SUDOKU_L1 = '090007300400205089073914060625170498010000020947062135030458210250301004004700050';
@@ -479,6 +534,335 @@ ${table(['Levels', 'Word length', 'Clues'], [
 
 <h2>Scoring</h2>
 <p>Each word is worth 20 points per letter, multiplied by the level bonus (×1 at level 1, rising to ×2 at level 100), with up to 30% more for solving it quickly. Each hint costs a quarter of the word’s value and each wrong try costs 10 points, with a minimum of a fifth of the value. Skipped words score nothing, so it’s worth coming back to them if you have time left.</p>`,
+  },
+  // ---------- Daily puzzle guides (published one every few days from 21 December 2026). Every board below is a real puzzle from this site's
+  // engine (assets/js/engine/puzzles.js, practice generator seeded with 7, or 3 for the Sun & Moon links);
+  // tests/puzzles.test.js regenerates them and checks the solutions, so the walkthroughs stay true.
+  {
+    slug: 'crowns-puzzle-strategy',
+    game: 'CROWNS',
+    published: '2026-12-21',
+    title: 'Crowns Strategy: Place Every Crown Without Guessing',
+    metaTitle: 'Crowns Puzzle Strategy: Solve Without Guessing',
+    description: 'A step-by-step Crowns solve on a real 6×6 board: start with tiny regions, find regions trapped in one row, and use the no-touching rule to finish.',
+    summary: 'A full walkthrough of a real 6×6 Crowns board, using four techniques that solve almost every puzzle without a single guess.',
+    shot: { src: '/assets/img/guides/crowns.webp', width: 776, height: 1224, alt: 'Screenshot of an Easy Crowns practice board in BrainBuzz, with two crowns placed by hints', caption: 'An Easy practice board in the game, after two hints. A region of one square, like the blue one here, always holds a crown.' },
+    body: `
+<p>Crowns looks like a puzzle about crowns, but it’s really a puzzle about <em>where crowns can’t go</em>. Every board has exactly one solution, and you can always reach it by ruling squares out. This guide walks through a real 6×6 board from the game, one deduction at a time, and then sums up the techniques so you can use them on the bigger 7×7 and 8×8 boards.</p>
+
+<h2>The rules in one line</h2>
+<p>Place one crown in every row, every column and every colour region, and no two crowns may touch, not even diagonally. In the game, one click marks a square ✕ (no crown), a second click places a crown and a third clears it. Marking ✕ is not optional decoration: it’s how you keep track of the logic.</p>
+
+<h2>The board</h2>
+<p>Here is an Easy practice board from the game. Each square shows the first letter of its region’s colour, so you can follow along even if the colours are hard to tell apart.</p>
+${crownsGrid(6, [2, 0, 0, 0, 1, 1, 2, 2, 2, 1, 1, 1, 2, 2, 1, 1, 1, 4, 2, 2, 1, 3, 1, 4, 2, 2, 3, 3, 4, 4, 2, 2, 5, 3, 4, 4], new Set(), 'A real 6×6 Crowns board with six regions: Blue (B), Green (G), Orange (O), Pink (P), Yellow (Y) and Red (R).')}
+<h2>Step 1: a region of one square</h2>
+<p>The Red region is a single square: row 6, column 3. Its crown has nowhere else to go, so place it. Now mark ✕ on the rest of row 6, the rest of column 3, and the three squares above it in row 5 (columns 2, 3 and 4), which touch it.</p>
+${tip('Always scan for the smallest regions first. A region of one square is a free crown; a region of two or three squares usually gives you a ✕ or two straight away.')}
+
+<h2>Step 2: a region trapped in one row</h2>
+<p>The Blue region is three squares, all in row 1 (columns 2, 3 and 4). Whatever happens, Blue’s crown is in row 1, and row 1 only gets one crown, so every other square in row 1 is ✕: columns 1, 5 and 6. Column 3 is already ✕ from step 1, so Blue’s crown is at column 2 or column 4. We don’t know which yet, and that’s fine.</p>
+
+<h2>Step 3: what’s left of the Pink region</h2>
+<p>Pink has four squares: row 4 column 4, row 5 columns 3 and 4, and row 6 column 4. Row 6 is full of ✕ now, and the two Pink squares in row 5 touch the Red crown. Only row 4, column 4 is left, so that’s Pink’s crown. Mark ✕ on the rest of row 4 and column 4, and on the squares around it.</p>
+
+<h2>Step 4: Blue settles itself</h2>
+<p>Column 4 is now taken by Pink, so Blue’s crown can’t be at column 4. It goes at row 1, column 2. Mark ✕ on column 2 and on the squares just below it in row 2.</p>
+
+<h2>Step 5: count what’s left</h2>
+<p>Three crowns are placed. Rows 2, 3 and 5 still need crowns, and so do columns 1, 5 and 6. Now look at the three regions still waiting:</p>
+<ul>
+<li><strong>Orange</strong> is the big region down the left side. Columns 2 and 3 are full, so its crown must be in column 1, in row 3 or row 5.</li>
+<li><strong>Green</strong> is the winding region in the middle. Rows 1 and 4 are full, columns 3 and 4 are full, and row 3 column 5 touches the Pink crown. That leaves only row 2, column 5 or 6.</li>
+<li><strong>Yellow</strong> is in the bottom-right corner. Its free squares are row 3 column 6 and row 5 column 6: both in column 6.</li>
+</ul>
+<p>Yellow needs column 6, so Green can’t use it. Green goes at row 2, column 5. That crown touches row 3, column 6 diagonally, so Yellow goes at row 5, column 6, and Orange takes the last free row: row 3, column 1.</p>
+${crownsGrid(6, [2, 0, 0, 0, 1, 1, 2, 2, 2, 1, 1, 1, 2, 2, 1, 1, 1, 4, 2, 2, 1, 3, 1, 4, 2, 2, 3, 3, 4, 4, 2, 2, 5, 3, 4, 4], new Set([1, 10, 12, 21, 29, 32]), 'The solution: one crown (♛) in every row, column and region, and none touching.')}
+<p>Six crowns, and no guess anywhere. That’s typical: when you feel stuck, it almost always means there’s a ✕ you haven’t marked yet.</p>
+
+<h2>The four techniques, in order</h2>
+<ol>
+<li><strong>Tiny regions.</strong> One square is a crown. Two squares side by side means the squares touching both of them are ✕.</li>
+<li><strong>Trapped regions.</strong> If a region sits entirely inside one row (or column), that row belongs to it: ✕ everything else in the row. The same works in bigger groups: if two regions together fit inside two rows, those two rows belong to them and nothing else may use them.</li>
+<li><strong>The touching rule.</strong> Every crown rules out up to eight squares around it. When a region’s last options all touch one square, that square is ✕.</li>
+<li><strong>Counting.</strong> Late in the puzzle, list the rows and columns still free and the regions still waiting, like step 5. Whichever region has only one way to fit decides the others.</li>
+</ol>
+
+<h2>Bigger boards</h2>
+<p>Practice puzzles are 6×6 on Easy, 7×7 on Medium and 8×8 on Hard, and today’s daily puzzle is 7×7. The same four ideas solve them; there are just more regions to count. On 8×8 boards, technique 2 in its “two regions in two rows” form becomes the key move, so it’s worth checking each pair of neighbouring rows and columns for it.</p>
+${tip('Stuck with a hint button in reach? In Crowns a hint first removes a crown you’ve put in the wrong place, otherwise it places one correct crown. Hints are free, but each one takes 40 points off the puzzle’s score, so try one more pass of technique 2 first.')}
+
+<h2>Scoring</h2>
+<p>A solved Crowns board scores 200 points plus 60 per crown, so 560 for 6×6 and 680 for 8×8. Each mistake takes off 15 and each hint 40, and a solve never scores less than 50. The clock doesn’t affect points, only your best time, so it’s always worth taking a moment to mark ✕ properly.</p>`,
+  },
+  {
+    slug: 'sun-and-moon-puzzle-strategy',
+    game: 'SUN_MOON',
+    published: '2026-12-24',
+    title: 'Sun & Moon Strategy: Pairs, Gaps and Counting',
+    metaTitle: 'Sun & Moon Puzzle Strategy: How to Solve It',
+    description: 'How to solve Sun & Moon binary puzzles: the pair rule, the gap rule, counting to three and using = and × links, shown on a real 6×6 board.',
+    summary: 'Three rules solve most of a Sun & Moon grid. We show each one on a real board from the game, then explain the = and × links.',
+    shot: { src: '/assets/img/guides/sun-and-moon.webp', width: 776, height: 1224, alt: 'Screenshot of an Easy Sun and Moon practice board in BrainBuzz, partly filled', caption: 'An Easy practice board in the game, partly filled. Squares that break a rule turn red straight away.' },
+    body: `
+<p>Sun &amp; Moon is a binary puzzle: every square is either a sun or a moon. Each row and each column has exactly three of each, and no more than two of the same symbol may sit side by side in a line. Some neighbouring squares are joined by <strong>=</strong> (same symbol) or <strong>×</strong> (different symbols). Every puzzle has exactly one solution.</p>
+<p>Almost every step you’ll ever make comes from three simple rules. Here they are, worked on a real Easy board from the game.</p>
+${sunMoonGrid(['....M.', '....MM', '.SM.SM', '....M.', 'M...S.', '.M...S'], 'A real Easy board: ☀ is a sun, ☾ a moon. Rows and columns are counted from the top left.')}
+
+<h2>Rule 1: two in a row means the ends are the other symbol</h2>
+<p>Look at row 2: columns 5 and 6 are both moons. A third moon next to them would make three in a row, so column 4 must be a sun. Whenever you see a pair, check both ends.</p>
+<p>Column 6 has a pair too: rows 2 and 3 are both moons. So row 1 and row 4 of column 6 are suns.</p>
+
+<h2>Rule 2: count to three</h2>
+<p>Each line holds exactly three suns and three moons. Column 5 already has moons in rows 1, 2 and 4: that’s three, so its last empty square (row 6) is a sun. And column 6 now has suns in rows 1, 4 and 6, so its last square, row 5, is a moon.</p>
+${tip('Counting is easy to forget because it needs no pattern. Every time you place a symbol, glance along its row and column: if either now has three of that symbol, fill the rest with the other.')}
+
+<h2>Rule 3: a gap between two of the same</h2>
+<p>If a line reads sun, empty, sun, the middle square must be a moon, or there would be three suns in a row. This “sandwich” is easy to miss because the pair isn’t touching. Look for it after every few moves.</p>
+
+<h2>Putting it together</h2>
+<p>Keep cycling through the three rules and the board fills in. Here’s where this one ends up:</p>
+${sunMoonGrid(['SMSMMS', 'SSMSMM', 'MSMSSM', 'SMSMMS', 'MSMSSM', 'MMSMSS'], 'The solution: three suns and three moons in every row and column, never three alike in a line.')}
+<p>When the three rules stop giving you anything, try the <strong>balance check</strong>: if a line has two suns placed and three empty squares, ask whether a sun in any of those squares would force three moons together. If it would, that square is a moon.</p>
+
+<h2>Using = and × links</h2>
+<p>Medium and Hard boards start with fewer symbols but add links between neighbours. Here is the top of a real Medium board:</p>
+${sunMoonGrid(['SS.S..', '..M.SM'], 'Rows 1 and 2 of a Medium board. In the game, the first two squares of row 2 are joined by =.')}
+<p>Row 1 first: two suns, a gap, then a sun. The gap must be a moon (rule 1, because of the pair), and that gives the row three suns already, so the last two squares are both moons: sun, sun, moon, sun, moon, moon.</p>
+<p>Row 2 is where the link matters. The first two squares are joined by =, so they’re the same symbol. If they were both moons, then with the moon in column 3 there would be three moons in a row. So they’re both suns. Now row 2 has suns in columns 1, 2 and 5, which is three, so column 4 is a moon: sun, sun, moon, moon, sun, moon.</p>
+<p>A <strong>×</strong> link works the other way: the two squares are different, so as soon as you know one, you know the other. Two squares joined by × also always give a line one sun and one moon, which helps with counting.</p>
+
+<h2>Mistakes and scoring</h2>
+<p>Squares that break a rule turn red straight away, so you never carry a mistake far. A solved board scores 300 points on Easy, 450 on Medium and 600 on Hard (today’s puzzle counts as Medium), minus 15 per mistake and 40 per hint. A hint fixes a wrong square if there is one, otherwise it fills in one empty square correctly.</p>`,
+  },
+  {
+    slug: 'number-trail-path-puzzle-strategy',
+    game: 'NUMBER_TRAIL',
+    published: '2026-12-28',
+    title: 'Number Trail Strategy: Corners, Dead Ends and a Chessboard Trick',
+    metaTitle: 'Number Trail Strategy: Path Puzzle Tips',
+    description: 'How to solve Number Trail path puzzles: forced corners, avoiding dead ends, and a chessboard colouring check, shown on a real 5×5 board.',
+    summary: 'Corners force the path along the edges, dead ends tell you where it can’t go, and colouring the board like a chessboard catches impossible routes early.',
+    shot: { src: '/assets/img/guides/number-trail.webp', width: 776, height: 1224, alt: 'Screenshot of an Easy Number Trail practice board in BrainBuzz with the start of a path drawn', caption: 'An Easy 5×5 practice board in the game, with the first squares of the path drawn from 1.' },
+    body: `
+<p>In Number Trail you draw one path that starts on 1, passes through every square exactly once, moves only up, down, left or right, and reaches the numbers in order, finishing on the highest. Any path that follows those rules is accepted, but on most boards the rules leave very little choice. This guide shows how to find the forced parts quickly.</p>
+${trailGrid(5, new Map([[6, 1], [15, 2], [10, 3], [8, 4], [13, 5], [14, 6], [17, 7], [22, 8]]), 'A real 5×5 Easy board from the game, with the numbers 1 to 8.')}
+
+<h2>Corners are forced</h2>
+<p>A corner square has only two neighbours. Unless the path starts or ends there, it must arrive from one neighbour and leave by the other. On this board no number sits in a corner, so all four corners are forced:</p>
+<ul>
+<li>Top left: the path runs along the top edge and down the left edge through the corner.</li>
+<li>Top right, bottom left and bottom right: the same, through each corner.</li>
+</ul>
+<p>That’s eight path segments drawn before you’ve thought about the numbers at all. In the game, draw them in your head first, then start from 1.</p>
+
+<h2>Squares with two free neighbours</h2>
+<p>The corner rule is really a special case of a stronger one: <strong>any square that isn’t an end of the path and has only two neighbours still free must use both</strong>. As the path grows, edge squares beside it often drop to two free neighbours, and they become forced too.</p>
+<p>The opposite case matters as much: if a square is left with only <em>one</em> free neighbour, it would have to be the end of the path. If it isn’t the last number, you’ve made a dead end, so back up.</p>
+${tip('Drag back along your path to undo. Undoing a few squares early is much cheaper than discovering a stranded square at the end.')}
+
+<h2>The chessboard trick</h2>
+<p>Colour the board like a chessboard. Every move changes colour, so the path alternates: dark, light, dark, light…</p>
+<ul>
+<li>On a <strong>5×5</strong> board there are 13 squares of one colour and 12 of the other, and a path through all 25 must start and end on the colour with 13. Here, 1 and 8 are both on that colour, as they must be.</li>
+<li>On a <strong>6×6</strong> board (today’s daily size) the colours are 18 and 18, so the path starts and ends on <em>different</em> colours.</li>
+<li>The colour also tells you whether a number is an odd or even number of steps from 1. If 1 is on dark and a numbered square is on light, the path reaches it after an odd number of moves. Two numbers on the same colour can never be next to each other on the path.</li>
+</ul>
+<p>It sounds abstract, but it’s a fast sanity check: if your planned route between two numbers needs the wrong number of moves, it can’t work.</p>
+
+<h2>One solution, drawn out</h2>
+<p>Here is a path that solves this board, with each square showing its place on the path. Notice how the four corners sit in the middle of straight runs along the edges, exactly as the corner rule said.</p>
+${trailGrid(5, new Map([[6, 1], [15, 2], [10, 3], [8, 4], [13, 5], [14, 6], [17, 7], [22, 8]]), 'A solution: the number in each square is its step on the path (bold squares are the clue numbers).', [6, 11, 16, 21, 20, 15, 10, 5, 0, 1, 2, 3, 4, 9, 8, 7, 12, 13, 14, 19, 24, 23, 18, 17, 22])}
+<p>From 1 the path heads down the second column, sweeps round the bottom-left corner to reach 2, steps straight up to 3, then climbs to the top-left corner and runs the whole top row before coming back for 4, 5 and 6. The bottom-right corner leads it back to 7 and finally 8.</p>
+
+<h2>Plan between numbers, not square by square</h2>
+<p>Before you draw, look at each number and the next one. Ask which squares must be visited <em>between</em> them, because once the path has passed a region it can rarely come back. On this board, the top row has no numbers, but it has to be visited somewhere; the only sensible time is between 3 and 4, which is why the path climbs up there.</p>
+
+<h2>Scoring and hints</h2>
+<p>A solved board scores 150 points plus 10 per square, so 400 for 5×5, 510 for 6×6 and 640 for 7×7, minus 40 per hint (Number Trail has no mistakes to count, because the game won’t let you draw an illegal move). A hint keeps the part of your path that matches the solution and draws the next three squares.</p>`,
+  },
+  {
+    slug: 'sudoku-6x6-strategy',
+    game: 'SUDOKU_SIX',
+    published: '2026-12-31',
+    title: 'Sudoku 6×6 Strategy: Fast Techniques for the Mini Grid',
+    metaTitle: 'Sudoku 6×6 Strategy: How to Solve Mini Sudoku',
+    description: 'How 6×6 Sudoku differs from 9×9, and the three techniques that solve it fast: last-two-in-a-line, box scanning and row bands. With a real puzzle.',
+    summary: 'A 6×6 Sudoku has 2×3 boxes, which changes how you scan it. Three techniques, worked on a real puzzle from the game.',
+    shot: { src: '/assets/img/guides/sudoku-6x6.webp', width: 776, height: 1360, alt: 'Screenshot of an Easy Sudoku 6×6 practice puzzle in BrainBuzz with the number pad', caption: 'An Easy practice puzzle in the game. The number pad shows how many of each number are still to place.' },
+    body: `
+<p>Sudoku 6×6 uses the numbers 1 to 6. Every row, every column and every 2×3 box must contain each of them exactly once. It’s a smaller grid than classic Sudoku, but its boxes are rectangles, not squares, and that changes how you should scan it. If you’re new to Sudoku in general, our <a href="/guides/sudoku-for-beginners/">beginner’s guide to 9×9 Sudoku</a> explains the basics; this guide covers what’s different in 6×6.</p>
+
+<h2>The shape of the grid</h2>
+<p>The six boxes are two rows tall and three columns wide. That means:</p>
+<ul>
+<li>Every <strong>row</strong> passes through two boxes.</li>
+<li>Every <strong>column</strong> passes through three boxes.</li>
+<li>The grid splits into three horizontal <em>bands</em> of two rows each. Within a band, the two boxes share both their rows.</li>
+</ul>
+<p>Here is a real Easy puzzle from the game, with 18 clues:</p>
+${sudokuSixGrid('005000040506406203302054023401000305', {}, 'A real Easy 6×6 puzzle. Thick lines mark the 2×3 boxes.')}
+
+<h2>Technique 1: the last two in a line</h2>
+<p>Look for a row or column with only two empty squares. Row 3 reads 4, _, 6, 2, _, 3, so it needs a 1 and a 5. Column 5 already has a 5 (in row 4), so the 5 can’t go in row 3, column 5. That square is 1, and the other gap in row 3 is 5.</p>
+<p>Row 5 works the same way: it reads _, 2, 3, 4, _, 1 and needs 5 and 6. Column 5 has a 5 in row 4, so row 5, column 5 is 6 and row 5, column 1 is 5.</p>
+${sudokuSixGrid('005000040506456213302054523461000305', { r3c2: 5, r3c5: 1, r5c1: 5, r5c5: 6 }, 'After technique 1: four numbers placed (highlighted).')}
+
+<h2>Technique 2: scan a box for one number</h2>
+<p>Pick a box and a number it’s missing, and check which squares can still take it. The bottom-left box (rows 5 and 6, columns 1 to 3) now holds 5, 2 and 3 and needs 1, 4 and 6. Where can the 4 go? Column 1 already has a 4 (row 3) and column 2 has one (row 2). Only row 6, column 3 is left, so that’s the 4.</p>
+${tip('In 6×6, scanning a box is quick because each box only has six squares. Work through the numbers 1 to 6 for one box at a time, rather than one number across the whole grid.')}
+
+<h2>Technique 3: use the bands</h2>
+<p>Because the two boxes in a band share their rows, a number placed in one box tells you a lot about the other. If the left box of a band has its 3 in the top row, the right box’s 3 must be in the bottom row. With only three squares per box row, that often leaves just one place. Check this every time you place a number near the start of a band.</p>
+
+<h2>Keep going</h2>
+<p>From here, the same three techniques finish the puzzle. Try it in your head, then compare:</p>
+${sudokuSixGrid('635142241536456213312654523461164325', {}, 'The solution.')}
+
+<h2>Difficulty, scoring and hints</h2>
+<p>Practice puzzles start with about 18 clues on Easy, 13 on Medium and as few as 9 on Hard; every one has exactly one solution. A solve scores 100 points plus 15 for every square that started empty, minus 15 per mistake and 40 per hint. Wrong numbers turn red straight away, and the number buttons show how many of each number are still to place, which is a quick way to spot a number that only has one or two left.</p>`,
+  },
+  {
+    slug: 'odd-one-out-visual-puzzle-tips',
+    game: 'ODD_ONE_OUT',
+    published: '2027-01-04',
+    title: 'Odd One Out: How to Spot the Difference Faster',
+    metaTitle: 'Odd One Out Tips: Spot the Difference Faster',
+    description: 'Every kind of Odd One Out grid explained, from shapes and sizes to mirrored letters, turned arrows and number rules, with a scanning method for each.',
+    shot: { src: '/assets/img/guides/odd-one-out.webp', width: 776, height: 1339, alt: 'Screenshot of a level 1 Odd One Out grid in BrainBuzz: eight squares and one star', caption: 'The first grid of a level 1 round in the game: a shape grid, where the soft stare finds the star at once.' },
+    summary: 'Odd One Out uses seven kinds of grid. Knowing which one you’re looking at, and how to scan it, saves seconds on every answer.',
+    body: `
+<p>Odd One Out shows a grid where every item matches except one, and you have to tap the odd one before the timer runs out. It feels like a pure reflex game, but it isn’t: there are only seven kinds of grid, and each one has a best way to look at it. Recognise the kind in the first half-second and you’ll find the odd one far faster.</p>
+
+<h2>The seven kinds of grid</h2>
+${table(['Kind', 'What’s different', 'How to scan'], [
+    ['Shape', 'One shape is a different shape, e.g. a pentagon among hexagons', 'Unfocus slightly and look at outlines, not details'],
+    ['Size', 'One shape is bigger or smaller', 'Look at the gaps between items: the odd one changes the spacing'],
+    ['Arrow direction', 'One arrow points another way', 'Follow the tips, not the shafts'],
+    ['Mirrored letter', 'One letter is flipped, like a backwards R', 'Fix on one feature, such as the side the bowl of the R is on'],
+    ['Swapped digits', 'One number has its digits swapped, e.g. 47 among 74s', 'Read the first digit only'],
+    ['Odd or even', 'All numbers are even except one (or all odd except one)', 'Read last digits only'],
+    ['Multiples', 'All are in one times table except one', 'Find the times table from two numbers, then test the rest'],
+  ], 'The seven kinds of Odd One Out grid')}
+
+<h2>How the levels change things</h2>
+<p>A round is 12 grids. The first six use the gentler kinds and the second six lean on the harder ones. As the levels climb:</p>
+<ul>
+<li><strong>The grids grow.</strong> 9 items up to level 20, 12 up to level 50, 16 up to level 80 and 20 after that. Number grids always stay at 9 so you can read them.</li>
+<li><strong>The clock shrinks.</strong> 16 seconds per grid at level 1, down to 8 at level 100.</li>
+<li><strong>The differences get subtler.</strong> On levels 1 to 33 a turned arrow points the opposite way. From level 34 it’s turned a quarter, and in the hardest tier often just 45°. From level 85, it’s always only 45°. Mirrored letters and multiples appear from level 34.</li>
+</ul>
+
+<h2>Scanning big grids</h2>
+<p>On 16- and 20-item grids, checking items one by one is too slow. Two methods work better:</p>
+<ol>
+<li><strong>The soft stare.</strong> Look at the centre of the grid and let your eyes relax. A different shape or size often “pops out” on its own within a second, because a break in a pattern is often easier to notice than to search for.</li>
+<li><strong>Row sweeps.</strong> If nothing pops out, sweep each row left to right in one smooth movement, comparing each item only to its neighbour. Mirrored letters and 45° arrows are easier to see side by side than against a memory of the “normal” one.</li>
+</ol>
+${tip('For arrows, decide where the tip of the first arrow points, then only look at tips. The shaft of a 45° arrow looks almost the same as a straight one, but the tip is clearly in a different place.')}
+
+<h2>Number grids</h2>
+<p>Number grids reward a fixed order of checks, because you don’t know at first which rule is in play:</p>
+<ol>
+<li><strong>Are they all the same number?</strong> Then it’s swapped digits: look for the one that starts differently.</li>
+<li><strong>Odd or even?</strong> Read only the last digits. If all but one end in 0, 2, 4, 6 or 8, the exception is your answer.</li>
+<li><strong>A times table.</strong> If parity doesn’t give it away, take two numbers and find a common factor: 3, 4, 5, 6, 7 or 9. The game picks the odd number so that evenness alone doesn’t betray it, so you do need to test the table. Fives are easy (last digit 0 or 5), threes and nines by adding the digits, fours by halving twice.</li>
+</ol>
+<p>For example, in 14, 21, 35, 49, 16, 28, 42, 56, 63, the first two share 7, and only 16 isn’t in the seven times table.</p>
+
+<h2>Speed, combos and hints</h2>
+<p>A correct answer scores 100 points at level 1, rising to 200 at level 100, with up to 50% more the faster you answer and +10 for every answer in a row (up to +100). A wrong tap breaks the combo, so on a grid you can’t read, it’s usually better to take a moment than to guess. You have 3 hints per round; each one rules out about half of the remaining wrong items, which on a 20-item grid is a big help. Save them for the late, harder grids.</p>`,
+  },
+  {
+    slug: 'clue-link-strategy',
+    game: 'CLUE_LINK',
+    published: '2027-01-07',
+    title: 'Clue Link Strategy: When to Guess, When to Wait',
+    metaTitle: 'Clue Link Strategy: When to Guess or Use a Hint',
+    description: 'Clue Link scoring worked out: when a guess is worth the risk, why a hint can beat both guessing and the next clue, and how to read early clues.',
+    summary: 'We worked through Clue Link’s scoring: if you’re less than about 65% sure between two categories, a hint is worth more than a guess.',
+    body: `
+<p>Clue Link gives you up to five clues that all belong to one hidden category, such as “Things with keys” or “Words before <em>ball</em>”, and four categories to choose from. You start with one clue. Every wrong guess rules that category out and shows another clue. The fewer clues you need, the more you score. This guide looks at how the clues are built and, using the game’s real scoring, when it pays to guess.</p>
+
+<h2>How the clues are ordered</h2>
+<p>Each puzzle has five clues, from the vaguest to the most telling. The first clue is usually chosen because it fits more than one of the four categories, so it’s meant to be ambiguous. The decoy categories are picked to overlap with the early clues: a puzzle about things with a face might offer “Things with hands” as a decoy, so that a first clue like <em>Clock</em> fits both.</p>
+<p>So when the first clue fits two categories, that’s by design, not bad luck. The useful question is: <strong>which category could explain a strange clue?</strong> If a clue fits one category in an obvious way and another in a sideways way (a cliff has a <em>face</em>), the sideways reading is often the real link.</p>
+
+<h2>The scoring, in numbers</h2>
+${table(['Solved with', 'Points before deductions'], [
+    ['1 clue', '500'], ['2 clues', '400'], ['3 clues', '300'], ['4 clues', '200'], ['5 clues', '100'],
+  ], 'Clue Link points by clues used')}
+<p>On top of that, each wrong guess takes off 15 points and each hint 40, and a solve never scores less than 50. Your three options when you’re unsure each cost something:</p>
+<ul>
+<li><strong>Guess wrong:</strong> −100 (one more clue showing) and −15 (a mistake), so −115. But the category is ruled out.</li>
+<li><strong>Next clue:</strong> −100. You get information, but no category is ruled out.</li>
+<li><strong>Hint:</strong> −40. A wrong category is ruled out, but no new clue appears.</li>
+</ul>
+
+<h2>When to guess: the 65% rule</h2>
+<p>Suppose only two categories are left on the board and you’re torn between them. A hint will remove the wrong one for a certain −40. A guess is either free (if you’re right) or costs −115 (if you’re wrong, and then the remaining category is the answer).</p>
+<p>If you’re right with probability <em>p</em>, guessing costs 115 × (1 − <em>p</em>) on average. That equals the hint’s 40 when 1 − <em>p</em> = 40 ÷ 115, so <em>p</em> ≈ 0.65. In plain words:</p>
+<p class="gx-tip"><strong>With two categories left: if you’re more than about two-thirds sure, guess. If it’s closer to a coin flip, a hint is worth more.</strong></p>
+<p>This holds for clues 1 to 4, because each extra clue lowers the score by the same 100 points either way. Once all five clues are showing, a wrong guess costs only its 15 points, so just guess. And notice that “Next clue” at −100 is almost never the best choice when two categories remain: a hint settles it for less.</p>
+<p>With three or four categories still on the board it’s different, because a hint removes a <em>random</em> wrong category, which may be one you’d already dismissed. There, an extra clue or a confident guess is often better value.</p>
+
+<h2>A worked example</h2>
+<p>An example (not one of the game’s puzzles): the first clue is <strong>Cliff</strong>, and the categories are “Things at the seaside”, “Things with a face”, “Things with hands” and “Round things”.</p>
+<ol>
+<li>Cliff fits the seaside obviously and “a face” sideways. “Things with hands” and “Round things” don’t fit, so it’s really a two-way choice.</li>
+<li>Are you more than two-thirds sure? The puzzle design says early clues are ambiguous on purpose, and the sideways reading is often the link, so it’s close. A hint here would cost 40 but only has a one-in-three chance of removing the seaside, because it picks randomly among the three wrong categories.</li>
+<li>Say you guess seaside. It’s wrong, and the next clue is <strong>Dice</strong>. Dice aren’t at the seaside and don’t have hands, but like a cliff they have faces. Solved with two clues: 400 − 15 = 385 points.</li>
+</ol>
+${tip('Think about words as well as things. Several categories are about what comes before or after a word, such as words that come before <em>house</em> (greenhouse, lighthouse, treehouse). If a clue seems to have nothing in common with the others as an object, try it as a word.')}
+
+<h2>Practice</h2>
+<p>Today’s puzzle is the same for everyone and the same as in the BrainBuzz app; after that, “Another puzzle” gives you practice puzzles from the same collection. Practice is a good place to test the 65% rule on yourself: note how sure you felt before each guess, and see how often you were right.</p>`,
+  },
+  {
+    slug: 'word-ladder-strategy',
+    game: 'WORD_LADDER',
+    published: '2027-01-11',
+    title: 'Word Ladder Strategy: Climb Faster With the Clues',
+    metaTitle: 'Word Ladder Tips: Solve Each Rung Faster',
+    description: 'How to solve Word Ladder puzzles: which letter usually changes, how to use solved neighbours, and when to use a hint. Based on all 30 BrainBuzz ladders.',
+    summary: 'We looked at every rung of the 30 BrainBuzz ladders: the first letter changes most often, and only one change in five swaps a vowel for a vowel.',
+    body: `
+<p>A word ladder climbs from one four-letter word to another, changing exactly one letter per rung. In BrainBuzz’s Word Ladder the top word is given and every rung below has a clue, so you’re solving clues with a strong extra hint: the answer is one letter away from its neighbours. This guide covers how to use that, with some facts from the game’s own ladders.</p>
+
+<h2>What the ladders look like</h2>
+<p>There are 30 ladders in the game. 25 of them have five words (four rungs to find) and five have six words (five rungs). Across all of them there are 125 rungs, and we looked at which letter changes on each:</p>
+${table(['Letter that changes', 'Rungs', 'Share'], [
+    ['1st letter', '46', '37%'], ['2nd letter', '26', '21%'], ['3rd letter', '25', '20%'], ['4th letter', '28', '22%'],
+  ], 'Which letter changes on each Word Ladder rung')}
+<p>And by kind of change:</p>
+${table(['Kind of change', 'Rungs', 'Share'], [
+    ['Consonant to consonant', '77', '62%'], ['Vowel to vowel', '26', '21%'], ['Vowel to consonant, or the other way', '22', '18%'],
+  ], 'Kinds of letter change in Word Ladder')}
+<p>So the most common change by far is the <strong>first letter</strong>, and most changes swap one consonant for another: think RUST to DUST, or PORT to SORT. Changes that turn a vowel into a consonant (or back) are the rarest.</p>
+
+<h2>A method for each rung</h2>
+<ol>
+<li><strong>Read the clue, then hold the word above in mind.</strong> Don’t think of every word that fits the clue: think of words that fit the clue <em>and</em> share three letters with the rung above.</li>
+<li><strong>Try the first letter first.</strong> Keep the last three letters and run through the alphabet in your head: _UST gives BUST, DUST, GUST, JUST, MUST, RUST. Often the clue picks one out immediately.</li>
+<li><strong>Then the vowel.</strong> If no first letter works, keep the consonants and change the vowel: HALL, HELL, HILL, HULL.</li>
+<li><strong>Then the end.</strong> Last, try the final letter: SEAT, SEAL, SEAM.</li>
+</ol>
+${tip('You don’t have to solve the rungs in order. Click any rung and type. A solved rung below an unsolved one gives you three of its letters from the other side, which often makes it obvious.')}
+
+<h2>A worked example</h2>
+<p>An example ladder (not one of the game’s puzzles), starting from PEAR:</p>
+<ol>
+<li>“The top of a mountain”. Try the first letter of _EAR? No mountain word. Try the end: PEA_ gives PEAK. One letter changed (R to K).</li>
+<li>“What a bird does with its beak”. _EAK gives BEAK, LEAK, WEAK, none of them right. The vowel: P_CK gives PICK, PACK, PECK. A bird pecks: PECK.</li>
+<li>“It joins your head to your body”. First letter: _ECK gives DECK, NECK. NECK.</li>
+<li>“A small cut”. First letter of _ECK doesn’t fit; vowel: N_CK gives NICK. Done.</li>
+</ol>
+
+<h2>When a word fits but isn’t accepted</h2>
+<p>Sometimes the word you type fits the clue but is rejected. Check that it changes only one letter from the solved rung next to it: the game tells you when your word is more than one letter away from a neighbour. If it is one letter away and still wrong, there’s another word that fits better; the clue usually has a detail you’ve skipped.</p>
+
+<h2>Scoring and hints</h2>
+<p>A ladder scores 150 points plus 60 per rung, so 390 for four rungs and 450 for five. Each wrong word takes off 15 and each hint 40, and a solve never scores less than 50. A hint keeps the right letters you’ve typed at the start of the rung and adds the next one, so it’s most useful after you’ve tried a first letter: if your first letter was right, the hint gives you the second.</p>`,
   },
 ];
 

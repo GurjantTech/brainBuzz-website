@@ -167,7 +167,7 @@ const TIER = {
 };
 
 function tagline(level) {
-  if (level === 1) return 'Let’s start your brain training journey!';
+  if (level === 1) return 'Level 1: let’s see how far you can climb!';
   if (level === MAX_LEVEL) return 'The final challenge. Give it everything!';
   return TIER[tierOf(level)].line;
 }
